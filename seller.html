@@ -94,7 +94,7 @@
 
       <div class="p-3 border-t border-slate-800 space-y-2">
         <button onclick="openAiSettingsModal()" class="w-full flex items-center justify-center px-3 py-2 rounded-xl text-xs font-bold bg-indigo-600/30 hover:bg-indigo-600 text-indigo-200 hover:text-white transition">
-          <i class="fas fa-wand-magic-sparkles mr-2"></i> AI Settings (Gemini Key)
+          <i class="fas fa-wand-magic-sparkles mr-2"></i> Shared AI Key Settings
         </button>
         <a href="./index.html" target="_blank" class="w-full flex items-center justify-center px-3 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-blue-300">
           <i class="fas fa-external-link-alt mr-2"></i> View Live Store
@@ -163,7 +163,7 @@
               </div>
               <div>
                 <h4 class="font-extrabold text-sm md:text-base">AI Bill Scanner (Photo Daalo -> Stock, Photo & Description Auto-Fill)</h4>
-                <p class="text-xs text-blue-100">Distributor ke purchase bill ki photo upload karein — AI saare items, rate, GST aur auto product photo bana dega.</p>
+                <p class="text-xs text-blue-100">Bill ki photo upload karein — AI items, rate, GST, description aur photo automatic nikal lega.</p>
               </div>
             </div>
             <div class="flex items-center gap-2">
@@ -175,7 +175,6 @@
           </div>
 
           <div class="bg-white p-5 rounded-2xl shadow-sm space-y-4">
-            <!-- Sale / Purchase Mode + Date -->
             <div class="flex flex-wrap items-center justify-between gap-3 border-b pb-4">
               <div class="flex bg-slate-100 p-1 rounded-xl">
                 <button id="btnModeSale" onclick="setBillMode('SALE')" class="px-5 py-2 rounded-lg text-sm font-bold bg-emerald-600 text-white shadow">SALE BILL (Bechna)</button>
@@ -229,7 +228,7 @@
             <!-- Manual Item Add Row -->
             <div class="bg-blue-50/70 p-4 rounded-xl border border-blue-100 grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
               <div class="md:col-span-5">
-                <label class="block text-xs font-bold text-slate-600 mb-1">Select Item (Live Stock)</label>
+                <label class="block text-xs font-bold text-slate-600 mb-1">Select Item (Sirf Aapka Stock)</label>
                 <select id="posItemSelect" onchange="onPosItemChange()" class="w-full border rounded-xl px-3 py-2 text-sm bg-white font-semibold">
                   <option value="">-- Choose Product --</option>
                 </select>
@@ -294,7 +293,7 @@
         <section id="tab-inventory" class="tab-content hidden space-y-5">
           <div class="bg-white p-5 rounded-2xl shadow-sm space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <h4 class="font-bold text-slate-800"><i class="fas fa-box-open text-blue-600 mr-2"></i>Add / Update Product (Auto-Live on One Bazar)</h4>
+              <h4 class="font-bold text-slate-800"><i class="fas fa-box-open text-blue-600 mr-2"></i>Add / Update Your Product (Auto-Live on One Bazar)</h4>
               <button type="button" onclick="autoFillProductWithAI()" id="aiAutoProdBtn" class="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow flex items-center gap-1.5">
                 <i class="fas fa-wand-magic-sparkles"></i> AI Auto-Fill Description & Photo
               </button>
@@ -313,7 +312,7 @@
               <input type="number" id="prodStock" required placeholder="Current Stock Qty *" class="border rounded-xl px-3 py-2 text-sm font-bold" />
               <input type="number" id="prodPurchaseRate" required step="0.01" placeholder="Purchase Rate (₹) *" class="border rounded-xl px-3 py-2 text-sm" />
               <input type="number" id="prodSaleRate" required step="0.01" placeholder="Selling / Online Price (₹) *" class="border rounded-xl px-3 py-2 text-sm font-bold" />
-              <input type="url" id="prodImage" placeholder="Main Image URL (Auto or Manual)" class="border rounded-xl px-3 py-2 text-sm md:col-span-2" />
+              <input type="text" id="prodImage" placeholder="Main Image URL or AI Studio Image" class="border rounded-xl px-3 py-2 text-sm md:col-span-2" />
               <textarea id="prodDesc" rows="2" placeholder="Product Description (AI auto-generates or write manually)" class="border rounded-xl px-3 py-2 text-sm md:col-span-3"></textarea>
               <label class="flex items-center gap-2 text-sm font-semibold text-slate-700 px-2">
                 <input type="checkbox" id="prodShowOnline" checked class="w-4 h-4 accent-blue-600" /> Show on Website
@@ -346,7 +345,7 @@
           <!-- Inventory Table -->
           <div class="bg-white rounded-2xl shadow-sm overflow-hidden">
             <div class="p-4 border-b flex flex-wrap justify-between items-center gap-2">
-              <h4 class="font-bold text-slate-800">All Stock Items & Barcode Stickers</h4>
+              <h4 class="font-bold text-slate-800">My Shop Stock & Barcode Stickers</h4>
               <input type="text" id="searchProdInput" oninput="renderInventory()" placeholder="Search name, category, barcode..." class="border rounded-xl px-3 py-1.5 text-sm w-56 md:w-72" />
             </div>
             <div class="overflow-x-auto">
@@ -467,18 +466,18 @@
     </main>
   </div>
 
-  <!-- ==================== AI SETTINGS MODAL ==================== -->
+  <!-- ==================== SHARED AI SETTINGS MODAL ==================== -->
   <div id="aiSettingsModal" class="fixed inset-0 bg-black/60 z-50 hidden items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 space-y-4">
       <div class="flex justify-between items-center">
-        <h4 class="font-extrabold text-slate-900"><i class="fas fa-wand-magic-sparkles text-indigo-600 mr-2"></i>Gemini AI Settings</h4>
+        <h4 class="font-extrabold text-slate-900"><i class="fas fa-wand-magic-sparkles text-indigo-600 mr-2"></i>Shared AI Key Settings</h4>
         <button onclick="closeAiSettingsModal()" class="text-slate-400 hover:text-slate-700"><i class="fas fa-times"></i></button>
       </div>
       <p class="text-xs text-slate-600">
-        Bill photo scan aur auto-description ke liye apni free Gemini API key yahan save karein. Key <a href="https://aistudio.google.com/app/apikey" target="_blank" class="text-blue-600 underline font-bold">aistudio.google.com</a> se free milti hai.
+        Ek baar yahan key save karne par ye <strong>sabhi sellers ke liye common</strong> kaam karegi — har seller ko alag key dalne ki zaroorat nahi hai.
       </p>
-      <input type="password" id="geminiKeyInput" placeholder="Paste Gemini API Key (AIzaSy...)" class="w-full border rounded-xl px-3.5 py-2.5 text-sm font-mono" />
-      <button onclick="saveGeminiKey()" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-sm">Save AI Key</button>
+      <input type="password" id="geminiKeyInput" placeholder="Paste Gemini API Key (AIzaSy... or AQ....)" class="w-full border rounded-xl px-3.5 py-2.5 text-sm font-mono" />
+      <button onclick="saveGeminiKey()" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-sm">Save Shared AI Key</button>
     </div>
   </div>
 
@@ -505,11 +504,15 @@
     // ==================== GLOBAL STATE ====================
     let currentUser = null;
     let sellerProfile = { shopName: 'One Bazar Seller', city: '', phone: '' };
+    let sharedGeminiKey = localStorage.getItem('onebazar_gemini_key') || '';
     let authMode = 'login';
     let billMode = 'SALE';
     let billCart = [];
     let generatedStudioGallery = [];
     let html5QrCode = null;
+
+    // Unsubscribe handles so switching accounts never leaks or mixes data
+    let unsubListeners = [];
 
     let products = [];
     let parties = [];
@@ -519,8 +522,10 @@
     document.getElementById('billDate').valueAsDate = new Date();
     initNetworkMonitor('networkBadge');
 
-    // ==================== AI SETTINGS ====================
-    function getGeminiKey() { return localStorage.getItem('onebazar_gemini_key') || ''; }
+    // ==================== SHARED AI KEY (CLOUD + LOCAL) ====================
+    function getGeminiKey() {
+      return sharedGeminiKey || localStorage.getItem('onebazar_gemini_key') || '';
+    }
     function openAiSettingsModal() {
       document.getElementById('geminiKeyInput').value = getGeminiKey();
       document.getElementById('aiSettingsModal').classList.remove('hidden');
@@ -530,13 +535,19 @@
       document.getElementById('aiSettingsModal').classList.add('hidden');
       document.getElementById('aiSettingsModal').classList.remove('flex');
     }
-    function saveGeminiKey() {
-      localStorage.setItem('onebazar_gemini_key', document.getElementById('geminiKeyInput').value.trim());
-      alert('Gemini AI Key Saved! Ab aap AI Bill Scan aur Auto-Description use kar sakte hain.');
+    async function saveGeminiKey() {
+      const key = document.getElementById('geminiKeyInput').value.trim();
+      sharedGeminiKey = key;
+      localStorage.setItem('onebazar_gemini_key', key);
+      if (currentUser) {
+        try {
+          await db.collection('config').doc('aiSettings').set({ geminiKey: key, updatedBy: currentUser.uid, updatedAt: Date.now() }, { merge: true });
+        } catch (e) { console.warn('Shared AI key cloud save:', e.message); }
+      }
+      alert('Shared AI Key Saved! Ab sabhi sellers ke liye AI Bill Scan & Auto-Fill kaam karega.');
       closeAiSettingsModal();
     }
 
-    // Helper: Auto product photo URL when bill has no image
     function getAutoProductPhotoUrl(keyword) {
       const clean = encodeURIComponent(`clean studio ecommerce product photo of ${keyword}, white background, high resolution, commercial lighting`);
       return `https://image.pollinations.ai/prompt/${clean}?width=500&height=500&nologo=true`;
@@ -581,7 +592,19 @@
       if (confirm('Logout from One Bazar Seller Portal?')) auth.signOut();
     }
 
+    function clearSellerState() {
+      unsubListeners.forEach(fn => fn && fn());
+      unsubListeners = [];
+      products = [];
+      parties = [];
+      vouchers = [];
+      orders = [];
+      billCart = [];
+      sellerProfile = { shopName: 'One Bazar Seller', city: '', phone: '' };
+    }
+
     auth.onAuthStateChanged((user) => {
+      clearSellerState();
       currentUser = user;
       if (user) {
         document.getElementById('authSection').classList.add('hidden');
@@ -593,46 +616,73 @@
       }
     });
 
-    // ==================== REALTIME LISTENERS ====================
+    // ==================== STRICT SELLER-ONLY REALTIME LISTENERS ====================
     function startRealtimeListeners(uid) {
-      db.collection('sellers').doc(uid).onSnapshot((doc) => {
+      // Shared AI Key listener (same key for all sellers)
+      const uAi = db.collection('config').doc('aiSettings').onSnapshot((doc) => {
+        if (doc.exists && doc.data().geminiKey) {
+          sharedGeminiKey = doc.data().geminiKey;
+          localStorage.setItem('onebazar_gemini_key', sharedGeminiKey);
+        }
+      }, () => {});
+      unsubListeners.push(uAi);
+
+      // Seller Profile
+      const uProf = db.collection('sellers').doc(uid).onSnapshot((doc) => {
         if (doc.exists) {
           sellerProfile = doc.data();
           document.getElementById('sidebarShopName').textContent = sellerProfile.shopName;
         }
       });
+      unsubListeners.push(uProf);
 
-      db.collection('products').where('sellerId', '==', uid).onSnapshot({ includeMetadataChanges: true }, (snap) => {
-        products = snap.docs.map(d => ({ id: d.id, ...d.data(), pending: d.metadata.hasPendingWrites }));
+      // ONLY this seller's products
+      const uProd = db.collection('products').where('sellerId', '==', uid).onSnapshot({ includeMetadataChanges: true }, (snap) => {
+        products = snap.docs
+          .map(d => ({ id: d.id, ...d.data(), pending: d.metadata.hasPendingWrites }))
+          .filter(d => d.sellerId === uid);
         products.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
         renderInventory();
         populatePosDropdowns();
         updateDashboard();
         updatePendingBadge();
       });
+      unsubListeners.push(uProd);
 
-      db.collection('parties').where('sellerId', '==', uid).onSnapshot({ includeMetadataChanges: true }, (snap) => {
-        parties = snap.docs.map(d => ({ id: d.id, ...d.data(), pending: d.metadata.hasPendingWrites }));
+      // ONLY this seller's parties
+      const uParty = db.collection('parties').where('sellerId', '==', uid).onSnapshot({ includeMetadataChanges: true }, (snap) => {
+        parties = snap.docs
+          .map(d => ({ id: d.id, ...d.data(), pending: d.metadata.hasPendingWrites }))
+          .filter(d => d.sellerId === uid);
         parties.sort((a, b) => a.name.localeCompare(b.name));
         renderParties();
         populatePosDropdowns();
         updateDashboard();
         updatePendingBadge();
       });
+      unsubListeners.push(uParty);
 
-      db.collection('vouchers').where('sellerId', '==', uid).onSnapshot({ includeMetadataChanges: true }, (snap) => {
-        vouchers = snap.docs.map(d => ({ id: d.id, ...d.data(), pending: d.metadata.hasPendingWrites }));
+      // ONLY this seller's vouchers
+      const uVouch = db.collection('vouchers').where('sellerId', '==', uid).onSnapshot({ includeMetadataChanges: true }, (snap) => {
+        vouchers = snap.docs
+          .map(d => ({ id: d.id, ...d.data(), pending: d.metadata.hasPendingWrites }))
+          .filter(d => d.sellerId === uid);
         vouchers.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
         renderDaybook();
         updateDashboard();
         updatePendingBadge();
       });
+      unsubListeners.push(uVouch);
 
-      db.collection('orders').where('sellerId', '==', uid).onSnapshot((snap) => {
-        orders = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      // ONLY this seller's orders
+      const uOrd = db.collection('orders').where('sellerId', '==', uid).onSnapshot((snap) => {
+        orders = snap.docs
+          .map(d => ({ id: d.id, ...d.data() }))
+          .filter(d => d.sellerId === uid);
         orders.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
         renderOrders();
       });
+      unsubListeners.push(uOrd);
     }
 
     function updatePendingBadge() {
@@ -674,7 +724,7 @@
       if (!file) return;
       const apiKey = getGeminiKey();
       if (!apiKey) {
-        alert('Pehle "AI Settings" mein apni free Gemini API Key daalein.');
+        alert('Pehle "Shared AI Key Settings" mein Gemini API Key daalein.');
         return openAiSettingsModal();
       }
 
@@ -732,13 +782,11 @@
 
         let addedCount = 0;
         for (const item of (parsed.items || [])) {
-          // Check if product already exists by name
-          let existing = products.find(p => p.name.toLowerCase() === (item.name || '').toLowerCase());
+          let existing = products.find(p => p.sellerId === currentUser.uid && p.name.toLowerCase() === (item.name || '').toLowerCase());
           let prodId;
           if (existing) {
             prodId = existing.id;
           } else {
-            // Auto-create product with AI description, category, barcode & auto photo!
             const newDoc = await db.collection('products').add({
               sellerId: currentUser.uid,
               shopName: sellerProfile.shopName || 'One Bazar Seller',
@@ -749,7 +797,7 @@
               barcode: generateBarcodeCode(),
               purchaseRate: parseFloat(item.purchaseRate) || 0,
               saleRate: parseFloat(item.saleRate) || Math.round((parseFloat(item.purchaseRate) || 0) * 1.15),
-              stock: 0, // Will be incremented when Purchase Bill is saved
+              stock: 0,
               description: item.description || '',
               image: getAutoProductPhotoUrl(item.imageKeyword || item.name),
               showOnline: true,
@@ -772,7 +820,7 @@
         }
 
         renderBillCart();
-        alert(`AI Bill Scan Complete! ${addedCount} items auto-added with categories, descriptions & photos. Ab "Save Bill" par click karein!`);
+        alert(`AI Bill Scan Complete! ${addedCount} items auto-added. Ab "Save Bill" par click karein!`);
       } catch (err) {
         alert('AI Scan Error: ' + err.message);
       } finally {
@@ -788,10 +836,9 @@
       if (!name) return alert('Pehle Product Name likhein!');
       const apiKey = getGeminiKey();
       if (!apiKey) {
-        // Fallback without API key: still generate auto photo & barcode
         document.getElementById('prodImage').value = getAutoProductPhotoUrl(name);
         if (!document.getElementById('prodBarcode').value) document.getElementById('prodBarcode').value = generateBarcodeCode();
-        return alert('Auto Photo & Barcode generate ho gaya! Description ke liye AI Settings mein Gemini Key daalein.');
+        return alert('Auto Photo & Barcode generate ho gaya! Description ke liye Shared AI Key Settings mein key daalein.');
       }
 
       const btn = document.getElementById('aiAutoProdBtn');
@@ -824,7 +871,6 @@
     function generate5StudioDesigns(event) {
       const file = event.target.files[0];
       if (!file) return;
-      const prodName = document.getElementById('prodName').value.trim() || 'ONE BAZAR SPECIAL';
       const salePrice = document.getElementById('prodSaleRate').value || '';
 
       const reader = new FileReader();
@@ -844,16 +890,14 @@
           preview.innerHTML = '';
           preview.classList.remove('hidden');
 
-          styles.forEach((st, idx) => {
+          styles.forEach((st) => {
             const canvas = document.createElement('canvas');
             canvas.width = 500;
             canvas.height = 500;
             const ctx = canvas.getContext('2d');
 
-            // Draw Background
             if (st.bg === '#ffffff') {
-              ctx.fillStyle = '#ffffff';
-              ctx.fillRect(0, 0, 500, 500);
+              ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, 500, 500);
             } else if (st.bg === 'linear-blue') {
               const g = ctx.createLinearGradient(0, 0, 500, 500);
               g.addColorStop(0, '#eff6ff'); g.addColorStop(1, '#dbeafe');
@@ -872,7 +916,6 @@
               ctx.fillStyle = g; ctx.fillRect(0, 0, 500, 500);
             }
 
-            // Draw Enhanced Product Image centered with soft shadow
             const scale = Math.min(360 / img.width, 360 / img.height);
             const w = img.width * scale;
             const h = img.height * scale;
@@ -887,7 +930,6 @@
             ctx.drawImage(img, x, y, w, h);
             ctx.restore();
 
-            // Draw Badge if present
             if (st.badge) {
               ctx.fillStyle = st.bg === 'dark' ? '#fbbf24' : '#1e3a8a';
               ctx.fillRect(20, 20, 195, 34);
@@ -912,7 +954,6 @@
             preview.appendChild(card);
           });
 
-          // Automatically set Design #1 as Main Image
           document.getElementById('prodImage').value = generatedStudioGallery[0];
         };
         img.src = e.target.result;
@@ -923,6 +964,7 @@
     // ==================== PRODUCT / STOCK MASTER ====================
     document.getElementById('productForm').addEventListener('submit', (e) => {
       e.preventDefault();
+      if (!currentUser) return;
       const id = document.getElementById('prodEditId').value;
       const barcode = document.getElementById('prodBarcode').value.trim() || generateBarcodeCode();
       const name = document.getElementById('prodName').value.trim();
@@ -951,7 +993,7 @@
     });
 
     function editProduct(id) {
-      const p = products.find(x => x.id === id);
+      const p = products.find(x => x.id === id && x.sellerId === currentUser.uid);
       if (!p) return;
       document.getElementById('prodEditId').value = p.id;
       document.getElementById('prodName').value = p.name;
@@ -980,7 +1022,7 @@
 
     // ==================== BULK BARCODE STICKER PRINT ====================
     function printProductBarcodes(prodId) {
-      const p = products.find(x => x.id === prodId);
+      const p = products.find(x => x.id === prodId && x.sellerId === currentUser.uid);
       if (!p) return;
       const code = p.barcode || generateBarcodeCode();
       if (!p.barcode) db.collection('products').doc(p.id).update({ barcode: code });
@@ -1019,13 +1061,14 @@
     function renderInventory() {
       const q = (document.getElementById('searchProdInput').value || '').toLowerCase();
       const filtered = products.filter(p =>
-        (p.name || '').toLowerCase().includes(q) ||
-        (p.category || '').toLowerCase().includes(q) ||
-        (p.barcode || '').toLowerCase().includes(q)
+        p.sellerId === currentUser.uid &&
+        ((p.name || '').toLowerCase().includes(q) ||
+         (p.category || '').toLowerCase().includes(q) ||
+         (p.barcode || '').toLowerCase().includes(q))
       );
       const tbody = document.getElementById('inventoryTableBody');
       if (!filtered.length) {
-        tbody.innerHTML = '<tr><td colspan="6" class="p-4 text-center text-slate-400">No products added yet.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="6" class="p-4 text-center text-slate-400">No products in your shop stock yet.</td></tr>';
         return;
       }
       tbody.innerHTML = filtered.map(p => `
@@ -1072,8 +1115,8 @@
     }
 
     function processScannedBarcode(code) {
-      const p = products.find(x => (x.barcode || '').toLowerCase() === code.toLowerCase());
-      if (!p) return alert(`Barcode "${code}" ka koi product stock mein nahi mila!`);
+      const p = products.find(x => x.sellerId === currentUser.uid && (x.barcode || '').toLowerCase() === code.toLowerCase());
+      if (!p) return alert(`Barcode "${code}" ka koi product aapke stock mein nahi mila!`);
 
       const rate = billMode === 'SALE' ? p.saleRate : p.purchaseRate;
       const existing = billCart.find(x => x.productId === p.id);
@@ -1121,11 +1164,13 @@
     }
 
     function populatePosDropdowns() {
-      document.getElementById('posItemSelect').innerHTML = '<option value="">-- Choose Product --</option>' + products.map(p =>
+      const myProds = products.filter(p => p.sellerId === currentUser?.uid);
+      document.getElementById('posItemSelect').innerHTML = '<option value="">-- Choose Product --</option>' + myProds.map(p =>
         `<option value="${p.id}">${p.name} (Stock: ${p.stock} | ₹${p.saleRate})</option>`
       ).join('');
 
-      const partyOpts = parties.map(p => `<option value="${p.id}">${p.name} (${p.type})</option>`).join('');
+      const myParties = parties.filter(p => p.sellerId === currentUser?.uid);
+      const partyOpts = myParties.map(p => `<option value="${p.id}">${p.name} (${p.type})</option>`).join('');
       document.getElementById('billPartySelect').innerHTML = '<option value="CASH">Cash Counter (Walk-in)</option>' + partyOpts;
       document.getElementById('payPartySelect').innerHTML = '<option value="">-- Select Party --</option>' + partyOpts;
     }
@@ -1254,6 +1299,7 @@
     // ==================== PARTIES, PAYMENTS, DAYBOOK, ORDERS, DASHBOARD ====================
     document.getElementById('partyForm').addEventListener('submit', (e) => {
       e.preventDefault();
+      if (!currentUser) return;
       db.collection('parties').add({
         sellerId: currentUser.uid,
         name: document.getElementById('partyName').value.trim(),
