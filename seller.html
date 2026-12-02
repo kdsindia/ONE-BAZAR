@@ -498,3 +498,483 @@
         renderParties();
         populatePosDropdowns();
         updateDashboard();
+        updatePendingBadge();
+      });
+
+      // Vouchers (Daybook)
+      db.collection('vouchers').where('sellerId', '==', uid).onSnapshot({ includeMetadataChanges: true }, (snap) => {
+        vouchers = snap.docs.map(d => ({ id: d.id, ...d.data(), pending: d.metadata.hasPendingWrites }));
+        vouchers.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        renderDaybook();
+        updateDashboard();
+        updatePendingBadge();
+      });
+
+      // Online Customer Orders
+      db.collection('orders').where('sellerId', '==', uid).onSnapshot((snap) => {
+        orders = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        orders.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        renderOrders();
+      });
+    }
+
+    function updatePendingBadge() {
+      const count = [...products, ...parties, ...vouchers].filter(x => x.pending).length;
+      const el = document.getElementById('syncPendingCount');
+      if (count > 0) {
+        el.classList.remove('hidden');
+        el.innerHTML = `<i class="fas fa-cloud-arrow-up mr-1"></i> ${count} Pending Sync`;
+      } else {
+        el.classList.add('hidden');
+      }
+    }
+
+    // ==================== NAVIGATION ====================
+    const tabTitles = {
+      dashboard: 'Dashboard Overview',
+      pos: 'Tally Sale & Purchase Billing',
+      inventory: 'Stock & Online Product Master',
+      parties: 'Party Ledger & Payments',
+      daybook: 'Daybook & Auto-Sync Log',
+      orders: 'One Bazar Website Orders'
+    };
+
+    function switchTab(tab) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+      document.getElementById(`tab-${tab}`).classList.remove('hidden');
+      document.getElementById('pageTitle').textContent = tabTitles[tab];
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.className = active
+          ? 'nav-btn w-full flex items-center px-3 py-2.5 rounded-xl text-sm font-semibold bg-blue-600 text-white whitespace-nowrap'
+          : 'nav-btn w-full flex items-center px-3 py-2.5 rounded-xl text-sm font-semibold hover:bg-slate-800 text-slate-300 whitespace-nowrap';
+      });
+    }
+
+    // ==================== PRODUCT / STOCK MASTER ====================
+    document.getElementById('productForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const id = document.getElementById('prodEditId').value;
+      const data = {
+        sellerId: currentUser.uid,
+        shopName: sellerProfile.shopName || 'One Bazar Seller',
+        shopCity: sellerProfile.city || '',
+        shopPhone: sellerProfile.phone || '',
+        name: document.getElementById('prodName').value.trim(),
+        category: document.getElementById('prodCategory').value.trim(),
+        purchaseRate: parseFloat(document.getElementById('prodPurchaseRate').value) || 0,
+        saleRate: parseFloat(document.getElementById('prodSaleRate').value) || 0,
+        stock: parseInt(document.getElementById('prodStock').value) || 0,
+        image: document.getElementById('prodImage').value.trim() || 'https://cdn-icons-png.flaticon.com/512/679/679821.png',
+        showOnline: document.getElementById('prodShowOnline').checked,
+        updatedAt: Date.now()
+      };
+
+      // Non-blocking write so offline mode works instantaneously
+      if (id) {
+        db.collection('products').doc(id).update(data);
+      } else {
+        db.collection('products').add(data);
+      }
+      resetProductForm();
+    });
+
+    function editProduct(id) {
+      const p = products.find(x => x.id === id);
+      if (!p) return;
+      document.getElementById('prodEditId').value = p.id;
+      document.getElementById('prodName').value = p.name;
+      document.getElementById('prodCategory').value = p.category;
+      document.getElementById('prodPurchaseRate').value = p.purchaseRate;
+      document.getElementById('prodSaleRate').value = p.saleRate;
+      document.getElementById('prodStock').value = p.stock;
+      document.getElementById('prodImage').value = p.image || '';
+      document.getElementById('prodShowOnline').checked = p.showOnline !== false;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function deleteProduct(id) {
+      if (confirm('Delete this product from stock & website?')) {
+        db.collection('products').doc(id).delete();
+      }
+    }
+
+    function resetProductForm() {
+      document.getElementById('productForm').reset();
+      document.getElementById('prodEditId').value = '';
+      document.getElementById('prodShowOnline').checked = true;
+    }
+
+    function renderInventory() {
+      const q = (document.getElementById('searchProdInput').value || '').toLowerCase();
+      const filtered = products.filter(p => p.name.toLowerCase().includes(q) || p.category.toLowerCase().includes(q));
+      const tbody = document.getElementById('inventoryTableBody');
+      if (!filtered.length) {
+        tbody.innerHTML = '<tr><td colspan="7" class="p-4 text-center text-slate-400">No products added yet.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = filtered.map(p => `
+        <tr class="hover:bg-slate-50">
+          <td class="p-3 font-bold text-slate-800 flex items-center gap-2">
+            <img src="${p.image}" class="w-9 h-9 rounded-lg object-cover border" onerror="this.src='https://cdn-icons-png.flaticon.com/512/679/679821.png'" />
+            <span>${p.name} ${p.pending ? '<span class="text-[10px] text-amber-600">(Offline)</span>' : ''}</span>
+          </td>
+          <td class="p-3 text-slate-500">${p.category}</td>
+          <td class="p-3 text-right">₹${p.purchaseRate}</td>
+          <td class="p-3 text-right font-bold text-blue-700">₹${p.saleRate}</td>
+          <td class="p-3 text-center">
+            <span class="px-2.5 py-1 rounded-full text-xs font-bold ${p.stock <= 5 ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}">${p.stock}</span>
+          </td>
+          <td class="p-3 text-center">${p.showOnline ? '<span class="text-emerald-600 font-bold text-xs">LIVE</span>' : '<span class="text-slate-400 text-xs">Hidden</span>'}</td>
+          <td class="p-3 text-center space-x-2">
+            <button onclick="editProduct('${p.id}')" class="text-blue-600 hover:underline text-xs font-bold">Edit</button>
+            <button onclick="deleteProduct('${p.id}')" class="text-rose-600 hover:underline text-xs font-bold">Delete</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    // ==================== POS / TALLY BILLING ====================
+    function setBillMode(mode) {
+      billMode = mode;
+      document.getElementById('btnModeSale').className = mode === 'SALE' ? 'px-5 py-2 rounded-lg text-sm font-bold bg-emerald-600 text-white shadow' : 'px-5 py-2 rounded-lg text-sm font-bold text-slate-600';
+      document.getElementById('btnModePurchase').className = mode === 'PURCHASE' ? 'px-5 py-2 rounded-lg text-sm font-bold bg-indigo-600 text-white shadow' : 'px-5 py-2 rounded-lg text-sm font-bold text-slate-600';
+      onPosItemChange();
+    }
+
+    function populatePosDropdowns() {
+      const itemSel = document.getElementById('posItemSelect');
+      itemSel.innerHTML = '<option value="">-- Choose Product --</option>' + products.map(p =>
+        `<option value="${p.id}">${p.name} (Stock: ${p.stock} | ₹${p.saleRate})</option>`
+      ).join('');
+
+      const partyOpts = parties.map(p => `<option value="${p.id}">${p.name} (${p.type})</option>`).join('');
+      document.getElementById('billPartySelect').innerHTML = '<option value="CASH">Cash Counter (Walk-in)</option>' + partyOpts;
+      document.getElementById('payPartySelect').innerHTML = '<option value="">-- Select Party --</option>' + partyOpts;
+    }
+
+    function onPosItemChange() {
+      const id = document.getElementById('posItemSelect').value;
+      const p = products.find(x => x.id === id);
+      if (p) {
+        document.getElementById('posRate').value = billMode === 'SALE' ? p.saleRate : p.purchaseRate;
+      }
+    }
+
+    function addItemToBill() {
+      const id = document.getElementById('posItemSelect').value;
+      const p = products.find(x => x.id === id);
+      if (!p) return alert('Please select an item.');
+      const qty = parseInt(document.getElementById('posQty').value) || 1;
+      const rate = parseFloat(document.getElementById('posRate').value) || 0;
+      const gst = parseFloat(document.getElementById('posGst').value) || 0;
+
+      if (billMode === 'SALE' && qty > p.stock) {
+        if (!confirm(`Warning: Stock sirf ${p.stock} hai. Phir bhi add karna hai?`)) return;
+      }
+
+      const base = qty * rate;
+      const gstAmt = (base * gst) / 100;
+      billCart.push({ productId: p.id, name: p.name, qty, rate, gst, total: base + gstAmt });
+      renderBillCart();
+      document.getElementById('posQty').value = 1;
+    }
+
+    function removeBillItem(idx) {
+      billCart.splice(idx, 1);
+      renderBillCart();
+    }
+
+    function clearBillCart() {
+      billCart = [];
+      renderBillCart();
+    }
+
+    function renderBillCart() {
+      const tbody = document.getElementById('billCartBody');
+      if (!billCart.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="p-4 text-center text-slate-400">Add items above to create bill</td></tr>';
+        document.getElementById('billGrandTotal').textContent = '₹0.00';
+        return;
+      }
+      let grand = 0;
+      tbody.innerHTML = billCart.map((item, idx) => {
+        grand += item.total;
+        return `
+          <tr>
+            <td class="p-3 font-semibold">${item.name}</td>
+            <td class="p-3 text-right">${item.qty}</td>
+            <td class="p-3 text-right">₹${item.rate.toFixed(2)}</td>
+            <td class="p-3 text-right">${item.gst}%</td>
+            <td class="p-3 text-right font-bold">₹${item.total.toFixed(2)}</td>
+            <td class="p-3 text-center"><button onclick="removeBillItem(${idx})" class="text-rose-500"><i class="fas fa-trash"></i></button></td>
+          </tr>
+        `;
+      }).join('');
+      document.getElementById('billGrandTotal').textContent = '₹' + grand.toFixed(2);
+    }
+
+    function saveBill(shouldPrint) {
+      if (!billCart.length) return alert('Bill mein kam se kam ek item add karein.');
+
+      const partyId = document.getElementById('billPartySelect').value;
+      const payMode = document.getElementById('billPayMode').value;
+      const billDate = document.getElementById('billDate').value;
+      const note = document.getElementById('billNote').value.trim();
+
+      if (payMode === 'CREDIT' && partyId === 'CASH') {
+        return alert('Udhaar (Credit) bill ke liye Party select karna zaroori hai!');
+      }
+
+      const partyObj = parties.find(x => x.id === partyId);
+      const partyName = partyObj ? partyObj.name : 'Cash Counter';
+      const grandTotal = billCart.reduce((s, x) => s + x.total, 0);
+
+      const batch = db.batch();
+
+      // 1. Update Stock for each item (Instant local + auto website sync)
+      billCart.forEach(item => {
+        const ref = db.collection('products').doc(item.productId);
+        const delta = billMode === 'SALE' ? -item.qty : item.qty;
+        batch.update(ref, {
+          stock: firebase.firestore.FieldValue.increment(delta),
+          updatedAt: Date.now()
+        });
+      });
+
+      // 2. Update Party Balance if Credit (Udhaar)
+      // +Balance = Party se lena hai (Receivable), -Balance = Party ko dena hai (Payable)
+      if (payMode === 'CREDIT' && partyObj) {
+        const pRef = db.collection('parties').doc(partyId);
+        const balDelta = billMode === 'SALE' ? grandTotal : -grandTotal;
+        batch.update(pRef, {
+          balance: firebase.firestore.FieldValue.increment(balDelta)
+        });
+      }
+
+      // 3. Create Voucher in Daybook
+      const voucherRef = db.collection('vouchers').doc();
+      const voucherData = {
+        sellerId: currentUser.uid,
+        type: billMode,
+        date: billDate,
+        partyId,
+        partyName,
+        payMode,
+        note,
+        items: billCart,
+        total: grandTotal,
+        createdAt: Date.now()
+      };
+      batch.set(voucherRef, voucherData);
+
+      // Commit non-blocking (Works 100% Offline!)
+      batch.commit().catch(err => console.error('Sync err:', err));
+
+      if (shouldPrint) printInvoice(voucherData, voucherRef.id.slice(0, 6).toUpperCase());
+
+      alert(`${billMode} Bill Saved! Stock updated ${navigator.onLine ? '& synced to One Bazar.' : '(Offline — will auto-sync when net returns).'}`);
+      clearBillCart();
+      document.getElementById('billNote').value = '';
+    }
+
+    function printInvoice(v, invNo) {
+      const area = document.getElementById('printInvoiceArea');
+      area.classList.remove('hidden');
+      area.innerHTML = `
+        <div style="font-family: sans-serif; max-width: 700px; margin: auto; border: 1px solid #ccc; padding: 20px;">
+          <div style="text-align: center; border-bottom: 2px solid #000; padding-bottom: 10px; margin-bottom: 15px;">
+            <h2 style="margin:0; font-size:22px;">${sellerProfile.shopName}</h2>
+            <p style="margin:3px 0; font-size:12px;">${sellerProfile.city || ''} | Mob: ${sellerProfile.phone || ''} | Powered by ONE BAZAR</p>
+            <h4 style="margin:6px 0 0 0;">${v.type} INVOICE</h4>
+          </div>
+          <div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:15px;">
+            <div><strong>Party:</strong> ${v.partyName}<br><strong>Mode:</strong> ${v.payMode}</div>
+            <div style="text-align:right;"><strong>Inv #:</strong> OB-${invNo}<br><strong>Date:</strong> ${v.date}</div>
+          </div>
+          <table style="width:100%; border-collapse:collapse; font-size:13px;">
+            <thead>
+              <tr style="border-bottom:1px solid #000; background:#f3f4f6;">
+                <th style="padding:6px; text-align:left;">Item</th>
+                <th style="padding:6px; text-align:right;">Qty</th>
+                <th style="padding:6px; text-align:right;">Rate</th>
+                <th style="padding:6px; text-align:right;">GST%</th>
+                <th style="padding:6px; text-align:right;">Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${v.items.map(i => `
+                <tr style="border-bottom:1px solid #eee;">
+                  <td style="padding:6px;">${i.name}</td>
+                  <td style="padding:6px; text-align:right;">${i.qty}</td>
+                  <td style="padding:6px; text-align:right;">₹${i.rate.toFixed(2)}</td>
+                  <td style="padding:6px; text-align:right;">${i.gst}%</td>
+                  <td style="padding:6px; text-align:right;">₹${i.total.toFixed(2)}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+          <div style="text-align:right; margin-top:15px; font-size:18px;">
+            <strong>Grand Total: ₹${v.total.toFixed(2)}</strong>
+          </div>
+          <p style="text-align:center; font-size:11px; margin-top:25px; color:#555;">Thank you for your business!</p>
+        </div>
+      `;
+      window.print();
+      area.classList.add('hidden');
+    }
+
+    // ==================== PARTIES & PAYMENTS ====================
+    document.getElementById('partyForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      db.collection('parties').add({
+        sellerId: currentUser.uid,
+        name: document.getElementById('partyName').value.trim(),
+        phone: document.getElementById('partyPhone').value.trim(),
+        type: document.getElementById('partyType').value,
+        balance: parseFloat(document.getElementById('partyOpening').value) || 0,
+        createdAt: Date.now()
+      });
+      e.target.reset();
+      alert('Party Saved!');
+    });
+
+    document.getElementById('paymentForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const type = document.getElementById('payEntryType').value; // RECEIPT or PAYMENT
+      const partyId = document.getElementById('payPartySelect').value;
+      const amount = parseFloat(document.getElementById('payAmount').value) || 0;
+      const method = document.getElementById('payMethod').value;
+      const note = document.getElementById('payNote').value.trim();
+      const partyObj = parties.find(x => x.id === partyId);
+      if (!partyObj || amount <= 0) return;
+
+      const batch = db.batch();
+      // RECEIPT (paisa aaya) -> party ka udhaar kam hoga (-amount)
+      // PAYMENT (paisa diya) -> party ka balance badhega (+amount)
+      const delta = type === 'RECEIPT' ? -amount : amount;
+      batch.update(db.collection('parties').doc(partyId), {
+        balance: firebase.firestore.FieldValue.increment(delta)
+      });
+
+      const vRef = db.collection('vouchers').doc();
+      batch.set(vRef, {
+        sellerId: currentUser.uid,
+        type,
+        date: new Date().toISOString().split('T')[0],
+        partyId,
+        partyName: partyObj.name,
+        payMode: method,
+        note,
+        total: amount,
+        createdAt: Date.now()
+      });
+
+      batch.commit();
+      e.target.reset();
+      alert(`${type} of ₹${amount} saved!`);
+    });
+
+    function renderParties() {
+      const tbody = document.getElementById('partiesTableBody');
+      if (!parties.length) {
+        tbody.innerHTML = '<tr><td colspan="5" class="p-4 text-center text-slate-400">No parties added yet.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = parties.map(p => {
+        const bal = p.balance || 0;
+        const balHtml = bal > 0
+          ? `<span class="text-emerald-600 font-bold">₹${bal.toFixed(2)} (Lena)</span>`
+          : bal < 0
+            ? `<span class="text-rose-600 font-bold">₹${Math.abs(bal).toFixed(2)} (Dena)</span>`
+            : `<span class="text-slate-400">₹0.00 (Clear)</span>`;
+        const waMsg = encodeURIComponent(`Namaste ${p.name}, ${sellerProfile.shopName} (One Bazar) se aapka current balance ₹${Math.abs(bal).toFixed(2)} ${bal > 0 ? 'Pending' : 'Credit'} hai.`);
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="p-3 font-bold">${p.name}</td>
+            <td class="p-3 text-xs font-semibold text-slate-500">${p.type}</td>
+            <td class="p-3 text-slate-600">${p.phone || '-'}</td>
+            <td class="p-3 text-right">${balHtml}</td>
+            <td class="p-3 text-center">
+              ${p.phone ? `<a href="https://wa.me/91${p.phone.replace(/\D/g,'')}?text=${waMsg}" target="_blank" class="text-emerald-600 hover:text-emerald-700 font-bold text-xs"><i class="fab fa-whatsapp text-base"></i> Remind</a>` : '-'}
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // ==================== DAYBOOK, ORDERS & DASHBOARD ====================
+    function renderDaybook() {
+      const tbody = document.getElementById('daybookTableBody');
+      if (!vouchers.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="p-4 text-center text-slate-400">No entries yet.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = vouchers.map(v => `
+        <tr class="hover:bg-slate-50">
+          <td class="p-3 text-slate-500">${v.date}</td>
+          <td class="p-3 font-bold ${v.type === 'SALE' || v.type === 'RECEIPT' ? 'text-emerald-700' : 'text-indigo-700'}">${v.type}</td>
+          <td class="p-3 font-semibold">${v.partyName}</td>
+          <td class="p-3 text-xs font-bold text-slate-500">${v.payMode}</td>
+          <td class="p-3 text-right font-extrabold">₹${(v.total || 0).toFixed(2)}</td>
+          <td class="p-3 text-center">
+            ${v.pending
+              ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">Offline Pending</span>'
+              : '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700">Synced</span>'}
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function renderOrders() {
+      const container = document.getElementById('ordersListContainer');
+      const pendingOrders = orders.filter(o => o.status === 'NEW').length;
+      const badge = document.getElementById('orderBadge');
+      badge.textContent = pendingOrders;
+      badge.classList.toggle('hidden', pendingOrders === 0);
+
+      if (!orders.length) {
+        container.innerHTML = 'No online orders from One Bazar website yet.';
+        return;
+      }
+      container.innerHTML = orders.map(o => `
+        <div class="border rounded-xl p-4 flex flex-wrap justify-between items-center gap-3 bg-slate-50">
+          <div>
+            <p class="font-extrabold text-slate-900">${o.productName} × ${o.qty} — <span class="text-blue-700">₹${o.total}</span></p>
+            <p class="text-xs text-slate-600 mt-1"><strong>Customer:</strong> ${o.customerName} | <strong>Mob:</strong> ${o.customerPhone} | <strong>Address:</strong> ${o.customerAddress}</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="px-3 py-1 rounded-full text-xs font-bold ${o.status === 'DELIVERED' ? 'bg-emerald-100 text-emerald-700' : 'bg-blue-100 text-blue-700'}">${o.status}</span>
+            ${o.status !== 'DELIVERED' ? `<button onclick="markOrderDelivered('${o.id}')" class="px-3 py-1.5 bg-emerald-600 text-white rounded-lg text-xs font-bold">Mark Delivered</button>` : ''}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function markOrderDelivered(orderId) {
+      db.collection('orders').doc(orderId).update({ status: 'DELIVERED' });
+    }
+
+    function updateDashboard() {
+      const totalSales = vouchers.filter(v => v.type === 'SALE').reduce((s, v) => s + (v.total || 0), 0);
+      const stockVal = products.reduce((s, p) => s + ((p.stock || 0) * (p.purchaseRate || 0)), 0);
+      const receivable = parties.filter(p => (p.balance || 0) > 0).reduce((s, p) => s + p.balance, 0);
+      const payable = parties.filter(p => (p.balance || 0) < 0).reduce((s, p) => s + Math.abs(p.balance), 0);
+
+      document.getElementById('statSales').textContent = '₹' + totalSales.toFixed(0);
+      document.getElementById('statStockVal').textContent = '₹' + stockVal.toFixed(0);
+      document.getElementById('statReceivable').textContent = '₹' + receivable.toFixed(0);
+      document.getElementById('statPayable').textContent = '₹' + payable.toFixed(0);
+
+      const low = products.filter(p => (p.stock || 0) <= 5);
+      document.getElementById('lowStockList').innerHTML = low.length
+        ? low.map(p => `<div class="flex justify-between p-2 bg-rose-50 rounded-lg"><span class="font-semibold">${p.name}</span><span class="font-bold text-rose-600">${p.stock} left</span></div>`).join('')
+        : 'All items have healthy stock.';
+
+      document.getElementById('recentVouchersList').innerHTML = vouchers.slice(0, 5).length
+        ? vouchers.slice(0, 5).map(v => `<div class="flex justify-between p-2 bg-slate-50 rounded-lg"><span><strong>${v.type}</strong> — ${v.partyName}</span><span class="font-bold">₹${(v.total||0).toFixed(0)}</span></div>`).join('')
+        : 'No transactions yet.';
+    }
+  </script>
+</body>
+</html>
