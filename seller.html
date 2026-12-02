@@ -1,1 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>One Bazar — Seller Tally & Offline POS</title>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#1e3a8a" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <!-- Firebase Compat SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <style>
+    @media print {
+      body * { visibility: hidden; }
+      #printInvoiceArea, #printInvoiceArea * { visibility: visible; }
+      #printInvoiceArea { position: absolute; left: 0; top: 0; width: 100%; background: #fff; color: #000; padding: 20px; }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans">
 
+  <!-- ==================== AUTH SCREEN ==================== -->
+  <div id="authSection" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-7">
+      <div class="text-center mb-6">
+        <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-blue-600 text-white text-2xl mb-3 shadow-lg">
+          <i class="fas fa-store"></i>
+        </div>
+        <h1 class="text-2xl font-extrabold text-slate-900">ONE BAZAR</h1>
+        <p class="text-sm text-slate-500">Seller Tally, Stock & Offline POS Portal</p>
+      </div>
+
+      <div class="flex bg-slate-100 p-1 rounded-xl mb-5">
+        <button id="tabLoginBtn" onclick="toggleAuthMode('login')" class="w-1/2 py-2 text-sm font-bold rounded-lg bg-white shadow text-blue-700">Seller Login</button>
+        <button id="tabRegBtn" onclick="toggleAuthMode('register')" class="w-1/2 py-2 text-sm font-bold rounded-lg text-slate-600">New Shop Register</button>
+      </div>
+
+      <form id="authForm" class="space-y-3.5">
+        <div id="regFields" class="hidden space-y-3">
+          <input type="text" id="regShopName" placeholder="Shop / Business Name (e.g. Kunwar Electronics)" class="w-full px-4 py-2.5 border rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
+          <div class="grid grid-cols-2 gap-2">
+            <input type="text" id="regCity" placeholder="City / Village" class="w-full px-4 py-2.5 border rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
+            <input type="tel" id="regPhone" placeholder="WhatsApp Mobile" class="w-full px-4 py-2.5 border rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
+          </div>
+        </div>
+        <input type="email" id="authEmail" required placeholder="Email Address" class="w-full px-4 py-2.5 border rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
+        <input type="password" id="authPassword" required placeholder="Password (min 6 chars)" class="w-full px-4 py-2.5 border rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
+        <p id="authError" class="text-xs text-red-600 font-semibold hidden"></p>
+        <button type="submit" id="authSubmitBtn" class="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow-md transition">Login to Dashboard</button>
+      </form>
+      <div class="mt-5 text-center">
+        <a href="./index.html" class="text-xs font-semibold text-blue-600 hover:underline"><i class="fas fa-shopping-bag mr-1"></i> Go to One Bazar Customer Store</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MAIN APP ==================== -->
+  <div id="appSection" class="hidden min-h-screen flex flex-col md:flex-row">
+
+    <!-- Sidebar -->
+    <aside class="w-full md:w-64 bg-slate-900 text-slate-200 flex-shrink-0 flex flex-col">
+      <div class="p-4 border-b border-slate-800 flex items-center justify-between">
+        <div>
+          <h2 class="text-lg font-extrabold text-white tracking-wide"><i class="fas fa-store text-blue-400 mr-2"></i>ONE BAZAR</h2>
+          <p id="sidebarShopName" class="text-xs text-slate-400 truncate max-w-[180px]">Loading shop...</p>
+        </div>
+      </div>
+
+      <nav class="flex-1 p-3 space-y-1 overflow-x-auto md:overflow-visible flex md:flex-col gap-1">
+        <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-btn w-full flex items-center px-3 py-2.5 rounded-xl text-sm font-semibold bg-blue-600 text-white whitespace-nowrap">
+          <i class="fas fa-chart-pie w-6"></i> Dashboard
+        </button>
+        <button onclick="switchTab('pos')" data-tab="pos" class="nav-btn w-full flex items-center px-3 py-2.5 rounded-xl text-sm font-semibold hover:bg-slate-800 text-slate-300 whitespace-nowrap">
+          <i class="fas fa-cash-register w-6"></i> Sale / Purchase Bill
+        </button>
+        <button onclick="switchTab('inventory')" data-tab="inventory" class="nav-btn w-full flex items-center px-3 py-2.5 rounded-xl text-sm font-semibold hover:bg-slate-800 text-slate-300 whitespace-nowrap">
+          <i class="fas fa-boxes-stacked w-6"></i> Stock & Products
+        </button>
+        <button onclick="switchTab('parties')" data-tab="parties" class="nav-btn w-full flex items-center px-3 py-2.5 rounded-xl text-sm font-semibold hover:bg-slate-800 text-slate-300 whitespace-nowrap">
+          <i class="fas fa-book-open w-6"></i> Party Ledger / Payment
+        </button>
+        <button onclick="switchTab('daybook')" data-tab="daybook" class="nav-btn w-full flex items-center px-3 py-2.5 rounded-xl text-sm font-semibold hover:bg-slate-800 text-slate-300 whitespace-nowrap">
+          <i class="fas fa-receipt w-6"></i> Daybook & Sync
+        </button>
+        <button onclick="switchTab('orders')" data-tab="orders" class="nav-btn w-full flex items-center px-3 py-2.5 rounded-xl text-sm font-semibold hover:bg-slate-800 text-slate-300 whitespace-nowrap">
+          <i class="fas fa-truck-fast w-6"></i> Website Orders <span id="orderBadge" class="ml-auto bg-rose-500 text-white text-[10px] px-2 py-0.5 rounded-full hidden">0</span>
+        </button>
+      </nav>
+
+      <div class="p-3 border-t border-slate-800 space-y-2">
+        <a href="./index.html" target="_blank" class="w-full flex items-center justify-center px-3 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-blue-300">
+          <i class="fas fa-external-link-alt mr-2"></i> View Live Store
+        </a>
+        <button onclick="logoutSeller()" class="w-full flex items-center justify-center px-3 py-2 rounded-xl text-xs font-bold bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white transition">
+          <i class="fas fa-sign-out-alt mr-2"></i> Logout
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 flex flex-col min-w-0">
+      <!-- Top Bar -->
+      <header class="bg-white border-b px-5 py-3 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-20">
+        <h3 id="pageTitle" class="text-lg font-extrabold text-slate-800">Dashboard Overview</h3>
+        <div class="flex items-center gap-3">
+          <div id="networkBadge"></div>
+          <span id="syncPendingCount" class="hidden px-3 py-1 rounded-full text-xs font-bold bg-orange-100 text-orange-700">
+            <i class="fas fa-cloud-arrow-up mr-1"></i> 0 Pending Sync
+          </span>
+        </div>
+      </header>
+
+      <div class="p-4 md:p-6 flex-1 overflow-y-auto space-y-6">
+
+        <!-- 1. DASHBOARD TAB -->
+        <section id="tab-dashboard" class="tab-content space-y-6">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="bg-white p-5 rounded-2xl shadow-sm border-l-4 border-emerald-500">
+              <p class="text-xs font-bold text-slate-500 uppercase">Total Sales</p>
+              <h4 id="statSales" class="text-2xl font-extrabold text-slate-900 mt-1">₹0</h4>
+            </div>
+            <div class="bg-white p-5 rounded-2xl shadow-sm border-l-4 border-blue-500">
+              <p class="text-xs font-bold text-slate-500 uppercase">Stock Value (Cost)</p>
+              <h4 id="statStockVal" class="text-2xl font-extrabold text-slate-900 mt-1">₹0</h4>
+            </div>
+            <div class="bg-white p-5 rounded-2xl shadow-sm border-l-4 border-amber-500">
+              <p class="text-xs font-bold text-slate-500 uppercase">Receivable (Lena Hai)</p>
+              <h4 id="statReceivable" class="text-2xl font-extrabold text-emerald-600 mt-1">₹0</h4>
+            </div>
+            <div class="bg-white p-5 rounded-2xl shadow-sm border-l-4 border-rose-500">
+              <p class="text-xs font-bold text-slate-500 uppercase">Payable (Dena Hai)</p>
+              <h4 id="statPayable" class="text-2xl font-extrabold text-rose-600 mt-1">₹0</h4>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div class="bg-white p-5 rounded-2xl shadow-sm">
+              <h4 class="font-bold text-slate-800 mb-3"><i class="fas fa-triangle-exclamation text-amber-500 mr-2"></i>Low Stock Alert (<= 5 Qty)</h4>
+              <div id="lowStockList" class="space-y-2 text-sm text-slate-600">No low stock items.</div>
+            </div>
+            <div class="bg-white p-5 rounded-2xl shadow-sm">
+              <h4 class="font-bold text-slate-800 mb-3"><i class="fas fa-clock-rotate-left text-blue-500 mr-2"></i>Recent Vouchers</h4>
+              <div id="recentVouchersList" class="space-y-2 text-sm text-slate-600">No transactions yet.</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. POS / TALLY BILLING TAB -->
+        <section id="tab-pos" class="tab-content hidden space-y-5">
+          <div class="bg-white p-5 rounded-2xl shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b pb-4">
+              <div class="flex bg-slate-100 p-1 rounded-xl">
+                <button id="btnModeSale" onclick="setBillMode('SALE')" class="px-5 py-2 rounded-lg text-sm font-bold bg-emerald-600 text-white shadow">SALE BILL (Bechna)</button>
+                <button id="btnModePurchase" onclick="setBillMode('PURCHASE')" class="px-5 py-2 rounded-lg text-sm font-bold text-slate-600">PURCHASE BILL (Kharidna)</button>
+              </div>
+              <div class="flex items-center gap-2 text-sm">
+                <span class="font-semibold text-slate-500">Date:</span>
+                <input type="date" id="billDate" class="border rounded-lg px-3 py-1.5 text-sm font-semibold" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <label class="block text-xs font-bold text-slate-500 mb-1">Party / Customer</label>
+                <select id="billPartySelect" class="w-full border rounded-xl px-3 py-2.5 text-sm font-semibold bg-slate-50">
+                  <option value="CASH">Cash Counter (Walk-in)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-500 mb-1">Payment Mode</label>
+                <select id="billPayMode" class="w-full border rounded-xl px-3 py-2.5 text-sm font-semibold bg-slate-50">
+                  <option value="CASH">Cash (Nagad)</option>
+                  <option value="UPI">UPI / Bank Transfer</option>
+                  <option value="CREDIT">Credit (Udhaar / Party Khata)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-500 mb-1">Invoice / Ref Note</label>
+                <input type="text" id="billNote" placeholder="Optional note / bill no." class="w-full border rounded-xl px-3 py-2.5 text-sm" />
+              </div>
+            </div>
+
+            <!-- Add Item to Bill Row -->
+            <div class="bg-blue-50/70 p-4 rounded-xl border border-blue-100 grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+              <div class="md:col-span-5">
+                <label class="block text-xs font-bold text-slate-600 mb-1">Select Item (Live Stock)</label>
+                <select id="posItemSelect" onchange="onPosItemChange()" class="w-full border rounded-xl px-3 py-2 text-sm bg-white font-semibold">
+                  <option value="">-- Choose Product --</option>
+                </select>
+              </div>
+              <div class="md:col-span-2">
+                <label class="block text-xs font-bold text-slate-600 mb-1">Qty</label>
+                <input type="number" id="posQty" value="1" min="1" class="w-full border rounded-xl px-3 py-2 text-sm bg-white font-bold" />
+              </div>
+              <div class="md:col-span-2">
+                <label class="block text-xs font-bold text-slate-600 mb-1">Rate (₹)</label>
+                <input type="number" id="posRate" step="0.01" class="w-full border rounded-xl px-3 py-2 text-sm bg-white font-bold" />
+              </div>
+              <div class="md:col-span-1">
+                <label class="block text-xs font-bold text-slate-600 mb-1">GST%</label>
+                <input type="number" id="posGst" value="0" min="0" max="28" class="w-full border rounded-xl px-2 py-2 text-sm bg-white font-bold" />
+              </div>
+              <div class="md:col-span-2">
+                <button onclick="addItemToBill()" class="w-full py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl text-sm shadow">
+                  <i class="fas fa-plus mr-1"></i> Add
+                </button>
+              </div>
+            </div>
+
+            <!-- Bill Items Table -->
+            <div class="overflow-x-auto border rounded-xl">
+              <table class="w-full text-sm text-left">
+                <thead class="bg-slate-100 text-slate-600 text-xs uppercase">
+                  <tr>
+                    <th class="p-3">Item Name</th>
+                    <th class="p-3 text-right">Qty</th>
+                    <th class="p-3 text-right">Rate</th>
+                    <th class="p-3 text-right">GST</th>
+                    <th class="p-3 text-right">Total</th>
+                    <th class="p-3 text-center">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="billCartBody" class="divide-y">
+                  <tr><td colspan="6" class="p-4 text-center text-slate-400">Add items above to create bill</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-4 pt-3 border-t">
+              <div>
+                <p class="text-xs text-slate-500">Grand Total (Stock & Website auto-update hoga)</p>
+                <h3 id="billGrandTotal" class="text-3xl font-extrabold text-slate-900">₹0.00</h3>
+              </div>
+              <div class="flex gap-3">
+                <button onclick="clearBillCart()" class="px-4 py-3 rounded-xl border font-bold text-sm text-slate-600 hover:bg-slate-100">Clear</button>
+                <button onclick="saveBill(true)" class="px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-lg">
+                  <i class="fas fa-print mr-2"></i> Save & Print Bill
+                </button>
+                <button onclick="saveBill(false)" class="px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-lg">
+                  <i class="fas fa-save mr-2"></i> Save Bill
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. INVENTORY / STOCK MASTER TAB -->
+        <section id="tab-inventory" class="tab-content hidden space-y-5">
+          <div class="bg-white p-5 rounded-2xl shadow-sm">
+            <h4 class="font-bold text-slate-800 mb-4"><i class="fas fa-box-open text-blue-600 mr-2"></i>Add / Update Product (Auto-Live on One Bazar)</h4>
+            <form id="productForm" class="grid grid-cols-1 md:grid-cols-4 gap-3">
+              <input type="hidden" id="prodEditId" />
+              <input type="text" id="prodName" required placeholder="Product Name *" class="border rounded-xl px-3 py-2 text-sm" />
+              <input type="text" id="prodCategory" required placeholder="Category (e.g. Electronics, Grocery)" class="border rounded-xl px-3 py-2 text-sm" />
+              <input type="number" id="prodPurchaseRate" required step="0.01" placeholder="Purchase Rate (₹) *" class="border rounded-xl px-3 py-2 text-sm" />
+              <input type="number" id="prodSaleRate" required step="0.01" placeholder="Selling Price / Online Price (₹) *" class="border rounded-xl px-3 py-2 text-sm" />
+              <input type="number" id="prodStock" required placeholder="Current Stock Qty *" class="border rounded-xl px-3 py-2 text-sm" />
+              <input type="url" id="prodImage" placeholder="Image URL (Optional)" class="border rounded-xl px-3 py-2 text-sm md:col-span-2" />
+              <label class="flex items-center gap-2 text-sm font-semibold text-slate-700 px-2">
+                <input type="checkbox" id="prodShowOnline" checked class="w-4 h-4 accent-blue-600" /> Show on Website
+              </label>
+              <div class="md:col-span-4 flex gap-2">
+                <button type="submit" class="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl text-sm shadow">
+                  <i class="fas fa-save mr-1"></i> Save Product
+                </button>
+                <button type="button" onclick="resetProductForm()" class="px-4 py-2.5 bg-slate-200 text-slate-700 font-bold rounded-xl text-sm">Reset</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="bg-white rounded-2xl shadow-sm overflow-hidden">
+            <div class="p-4 border-b flex justify-between items-center">
+              <h4 class="font-bold text-slate-800">All Stock Items</h4>
+              <input type="text" id="searchProdInput" oninput="renderInventory()" placeholder="Search product..." class="border rounded-xl px-3 py-1.5 text-sm w-48 md:w-64" />
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm text-left">
+                <thead class="bg-slate-50 text-xs uppercase text-slate-500">
+                  <tr>
+                    <th class="p-3">Product</th>
+                    <th class="p-3">Category</th>
+                    <th class="p-3 text-right">Buy ₹</th>
+                    <th class="p-3 text-right">Sell ₹</th>
+                    <th class="p-3 text-center">Live Stock</th>
+                    <th class="p-3 text-center">Website</th>
+                    <th class="p-3 text-center">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="inventoryTableBody" class="divide-y"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. PARTY LEDGER & PAYMENT TAB -->
+        <section id="tab-parties" class="tab-content hidden space-y-5">
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <!-- Add Party -->
+            <div class="bg-white p-5 rounded-2xl shadow-sm">
+              <h4 class="font-bold text-slate-800 mb-3"><i class="fas fa-user-plus text-blue-600 mr-2"></i>Add Customer / Supplier Party</h4>
+              <form id="partyForm" class="space-y-3">
+                <div class="grid grid-cols-2 gap-3">
+                  <input type="text" id="partyName" required placeholder="Party Name *" class="border rounded-xl px-3 py-2 text-sm" />
+                  <input type="tel" id="partyPhone" placeholder="Mobile / WhatsApp" class="border rounded-xl px-3 py-2 text-sm" />
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                  <select id="partyType" class="border rounded-xl px-3 py-2 text-sm font-semibold">
+                    <option value="CUSTOMER">Customer (Buyer)</option>
+                    <option value="SUPPLIER">Supplier (Distributor)</option>
+                  </select>
+                  <input type="number" id="partyOpening" value="0" step="0.01" placeholder="Opening Bal (+ Lena / - Dena)" class="border rounded-xl px-3 py-2 text-sm" />
+                </div>
+                <button type="submit" class="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl text-sm">Save Party</button>
+              </form>
+            </div>
+
+            <!-- Payment Received / Paid Entry -->
+            <div class="bg-white p-5 rounded-2xl shadow-sm">
+              <h4 class="font-bold text-slate-800 mb-3"><i class="fas fa-indian-rupee-sign text-emerald-600 mr-2"></i>Payment Entry (Receipt / Payment)</h4>
+              <form id="paymentForm" class="space-y-3">
+                <div class="grid grid-cols-2 gap-3">
+                  <select id="payEntryType" class="border rounded-xl px-3 py-2 text-sm font-bold">
+                    <option value="RECEIPT">Payment RECEIVED (Jama / Aaya)</option>
+                    <option value="PAYMENT">Payment PAID (Diya)</option>
+                  </select>
+                  <select id="payPartySelect" required class="border rounded-xl px-3 py-2 text-sm font-semibold">
+                    <option value="">-- Select Party --</option>
+                  </select>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                  <input type="number" id="payAmount" required step="0.01" min="1" placeholder="Amount (₹) *" class="border rounded-xl px-3 py-2 text-sm font-bold" />
+                  <select id="payMethod" class="border rounded-xl px-3 py-2 text-sm">
+                    <option value="CASH">Cash</option>
+                    <option value="UPI">UPI / Online</option>
+                    <option value="BANK">Bank / Cheque</option>
+                  </select>
+                </div>
+                <input type="text" id="payNote" placeholder="Remark / Reference" class="w-full border rounded-xl px-3 py-2 text-sm" />
+                <button type="submit" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-sm">Save Payment Entry</button>
+              </form>
+            </div>
+          </div>
+
+          <!-- Party List Table -->
+          <div class="bg-white rounded-2xl shadow-sm overflow-hidden">
+            <div class="p-4 border-b font-bold text-slate-800">Party Ledger Balances (+ Lena Hai / - Dena Hai)</div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm text-left">
+                <thead class="bg-slate-50 text-xs uppercase text-slate-500">
+                  <tr>
+                    <th class="p-3">Party Name</th>
+                    <th class="p-3">Type</th>
+                    <th class="p-3">Mobile</th>
+                    <th class="p-3 text-right">Net Balance</th>
+                    <th class="p-3 text-center">WhatsApp</th>
+                  </tr>
+                </thead>
+                <tbody id="partiesTableBody" class="divide-y"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. DAYBOOK & SYNC LOG TAB -->
+        <section id="tab-daybook" class="tab-content hidden space-y-4">
+          <div class="bg-white rounded-2xl shadow-sm overflow-hidden">
+            <div class="p-4 border-b flex justify-between items-center">
+              <h4 class="font-bold text-slate-800">Complete Tally Daybook (Offline & Cloud Synced)</h4>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm text-left">
+                <thead class="bg-slate-50 text-xs uppercase text-slate-500">
+                  <tr>
+                    <th class="p-3">Date</th>
+                    <th class="p-3">Voucher Type</th>
+                    <th class="p-3">Party</th>
+                    <th class="p-3">Mode</th>
+                    <th class="p-3 text-right">Amount</th>
+                    <th class="p-3 text-center">Sync Status</th>
+                  </tr>
+                </thead>
+                <tbody id="daybookTableBody" class="divide-y"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 6. ONLINE WEBSITE ORDERS TAB -->
+        <section id="tab-orders" class="tab-content hidden space-y-4">
+          <div class="bg-white rounded-2xl shadow-sm overflow-hidden">
+            <div class="p-4 border-b font-bold text-slate-800">One Bazar Customer Website Orders</div>
+            <div id="ordersListContainer" class="p-4 space-y-3 text-sm text-slate-500">No online orders yet.</div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- HIDDEN PRINT INVOICE TEMPLATE -->
+  <div id="printInvoiceArea" class="hidden"></div>
+
+  <script src="./firebase-config.js"></script>
+  <script>
+    // ==================== GLOBAL STATE ====================
+    let currentUser = null;
+    let sellerProfile = { shopName: 'One Bazar Seller', city: '', phone: '' };
+    let authMode = 'login';
+    let billMode = 'SALE';
+    let billCart = [];
+
+    let products = [];
+    let parties = [];
+    let vouchers = [];
+    let orders = [];
+
+    document.getElementById('billDate').valueAsDate = new Date();
+    initNetworkMonitor('networkBadge');
+
+    // ==================== AUTH LOGIC ====================
+    function toggleAuthMode(mode) {
+      authMode = mode;
+      document.getElementById('regFields').classList.toggle('hidden', mode === 'login');
+      document.getElementById('authSubmitBtn').textContent = mode === 'login' ? 'Login to Dashboard' : 'Create Free Seller Account';
+      document.getElementById('tabLoginBtn').className = mode === 'login' ? 'w-1/2 py-2 text-sm font-bold rounded-lg bg-white shadow text-blue-700' : 'w-1/2 py-2 text-sm font-bold rounded-lg text-slate-600';
+      document.getElementById('tabRegBtn').className = mode === 'register' ? 'w-1/2 py-2 text-sm font-bold rounded-lg bg-white shadow text-blue-700' : 'w-1/2 py-2 text-sm font-bold rounded-lg text-slate-600';
+    }
+
+    document.getElementById('authForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('authEmail').value.trim();
+      const password = document.getElementById('authPassword').value;
+      const errEl = document.getElementById('authError');
+      errEl.classList.add('hidden');
+
+      try {
+        if (authMode === 'login') {
+          await auth.signInWithEmailAndPassword(email, password);
+        } else {
+          const shopName = document.getElementById('regShopName').value.trim() || 'My Shop';
+          const city = document.getElementById('regCity').value.trim() || 'India';
+          const phone = document.getElementById('regPhone').value.trim() || '';
+          const cred = await auth.createUserWithEmailAndPassword(email, password);
+          await db.collection('sellers').doc(cred.user.uid).set({
+            shopName, city, phone, email, createdAt: Date.now()
+          });
+        }
+      } catch (err) {
+        errEl.textContent = err.message;
+        errEl.classList.remove('hidden');
+      }
+    });
+
+    function logoutSeller() {
+      if (confirm('Logout from One Bazar Seller Portal?')) auth.signOut();
+    }
+
+    auth.onAuthStateChanged((user) => {
+      currentUser = user;
+      if (user) {
+        document.getElementById('authSection').classList.add('hidden');
+        document.getElementById('appSection').classList.remove('hidden');
+        startRealtimeListeners(user.uid);
+      } else {
+        document.getElementById('authSection').classList.remove('hidden');
+        document.getElementById('appSection').classList.add('hidden');
+      }
+    });
+
+    // ==================== REALTIME + OFFLINE LISTENERS ====================
+    function startRealtimeListeners(uid) {
+      // Seller Profile
+      db.collection('sellers').doc(uid).onSnapshot((doc) => {
+        if (doc.exists) {
+          sellerProfile = doc.data();
+          document.getElementById('sidebarShopName').textContent = sellerProfile.shopName;
+        }
+      });
+
+      // Products (Live Stock)
+      db.collection('products').where('sellerId', '==', uid).onSnapshot({ includeMetadataChanges: true }, (snap) => {
+        products = snap.docs.map(d => ({ id: d.id, ...d.data(), pending: d.metadata.hasPendingWrites }));
+        products.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+        renderInventory();
+        populatePosDropdowns();
+        updateDashboard();
+        updatePendingBadge();
+      });
+
+      // Parties
+      db.collection('parties').where('sellerId', '==', uid).onSnapshot({ includeMetadataChanges: true }, (snap) => {
+        parties = snap.docs.map(d => ({ id: d.id, ...d.data(), pending: d.metadata.hasPendingWrites }));
+        parties.sort((a, b) => a.name.localeCompare(b.name));
+        renderParties();
+        populatePosDropdowns();
+        updateDashboard();
