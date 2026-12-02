@@ -1,1 +1,16 @@
-
+{
+  "name": "One Bazar - Multi-Seller & Tally POS",
+  "short_name": "One Bazar",
+  "start_url": "./seller.html",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#2563eb",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/3081/3081559.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
