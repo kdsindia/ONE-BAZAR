@@ -3,173 +3,392 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ONE BAZAR — Local Multi-Seller Online Shopping</title>
+  <title>ONE BAZAR — Online Shopping India</title>
   <link rel="manifest" href="./manifest.json" />
-  <meta name="theme-color" content="#1e3a8a" />
+  <meta name="theme-color" content="#131921" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
   <!-- Firebase Compat SDKs -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <style>
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
 </head>
 <body class="bg-slate-100 text-slate-800 font-sans min-h-screen flex flex-col">
 
-  <!-- ==================== HEADER / NAVBAR ==================== -->
-  <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-lg">
-    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-      <!-- Logo -->
-      <a href="./index.html" class="flex items-center gap-2.5">
-        <div class="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center text-xl shadow">
+  <!-- ==================== TOP AMAZON-STYLE NAVBAR ==================== -->
+  <header class="bg-[#131921] text-white sticky top-0 z-40 shadow-lg">
+    <div class="max-w-7xl mx-auto px-3 md:px-5 py-2.5 flex flex-wrap items-center justify-between gap-3">
+
+      <!-- Brand Logo -->
+      <a href="./index.html" class="flex items-center gap-2.5 group">
+        <div class="w-10 h-10 rounded-xl bg-amber-400 text-slate-900 flex items-center justify-center text-xl shadow group-hover:scale-105 transition">
           <i class="fas fa-shopping-bag"></i>
         </div>
         <div>
-          <h1 class="text-xl font-extrabold tracking-wide leading-none">ONE BAZAR</h1>
-          <p class="text-[11px] text-blue-300 font-semibold">Apna Local Multi-Seller Mart</p>
+          <h1 class="text-lg md:text-xl font-extrabold tracking-wide leading-none text-white">ONE BAZAR</h1>
+          <p class="text-[10px] text-amber-400 font-bold tracking-wider uppercase mt-0.5">Apna Local Mart</p>
         </div>
       </a>
 
       <!-- Smart Search Bar -->
       <div class="flex-1 max-w-2xl order-3 md:order-2 w-full">
-        <div class="relative">
+        <div class="relative flex shadow-sm">
           <input
             type="text"
             id="smartSearch"
             oninput="renderStore()"
-            placeholder="Search products, shops, city... (e.g. 'laptop under 25000' or 'grocery')"
-            class="w-full pl-11 pr-4 py-2.5 rounded-xl text-slate-900 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500"
+            placeholder="Search products, shops, city... (Try: 'laptop under 25000')"
+            class="w-full pl-4 pr-12 py-2.5 rounded-xl text-slate-900 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-amber-400"
           />
-          <i class="fas fa-search absolute left-4 top-3 text-slate-400"></i>
+          <button onclick="renderStore()" class="absolute right-0 top-0 bottom-0 px-4 bg-amber-400 hover:bg-amber-500 text-slate-900 rounded-r-xl font-bold transition">
+            <i class="fas fa-search"></i>
+          </button>
         </div>
       </div>
 
-      <!-- Seller Login / Portal Button -->
+      <!-- Right Actions: Customer Auth, Cart, Seller -->
       <div class="flex items-center gap-2 order-2 md:order-3">
-        <a href="./seller.html" class="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-900 font-extrabold text-xs md:text-sm shadow transition flex items-center gap-1.5">
-          <i class="fas fa-store"></i> Seller Tally / Login
+        <!-- Customer Account Area -->
+        <div id="custAuthArea">
+          <button onclick="openCustAuthModal('login')" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-bold text-xs flex items-center gap-1.5 transition">
+            <i class="fas fa-user-circle text-amber-400 text-sm"></i> <span class="hidden sm:inline">Sign In</span>
+          </button>
+        </div>
+
+        <!-- Cart Button -->
+        <button onclick="openCartDrawer()" class="relative px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-bold text-xs flex items-center gap-1.5 transition">
+          <i class="fas fa-shopping-cart text-amber-400 text-sm"></i>
+          <span class="hidden sm:inline">Cart</span>
+          <span id="cartCountBadge" class="absolute -top-1.5 -right-1.5 bg-amber-400 text-slate-900 text-[10px] font-extrabold w-5 h-5 rounded-full flex items-center justify-center shadow">0</span>
+        </button>
+
+        <!-- Seller Portal -->
+        <a href="./seller.html" class="px-3 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-900 font-extrabold text-xs shadow transition flex items-center gap-1.5">
+          <i class="fas fa-store"></i> <span class="hidden sm:inline">Seller</span>
         </a>
       </div>
     </div>
 
     <!-- Category Bar -->
-    <div class="bg-slate-800 border-t border-slate-700">
-      <div id="categoryBar" class="max-w-7xl mx-auto px-4 py-2 flex items-center gap-2 overflow-x-auto text-xs font-bold">
-        <button onclick="selectCategory('ALL')" class="cat-btn px-3.5 py-1.5 rounded-full bg-blue-600 text-white whitespace-nowrap">All Products</button>
+    <div class="bg-[#232f3e] border-t border-slate-700/80">
+      <div id="categoryBar" class="max-w-7xl mx-auto px-3 md:px-5 py-2 flex items-center gap-2 overflow-x-auto no-scrollbar text-xs font-bold">
+        <button onclick="selectCategory('ALL')" class="px-3.5 py-1.5 rounded-full bg-amber-400 text-slate-900 whitespace-nowrap">All Products</button>
       </div>
     </div>
   </header>
 
   <!-- ==================== HERO BANNER ==================== -->
-  <section class="bg-gradient-to-r from-blue-700 via-indigo-700 to-slate-900 text-white py-6 px-4">
-    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4">
-      <div>
-        <span class="px-2.5 py-1 rounded-full bg-white/15 text-[11px] font-bold uppercase tracking-wider">Live Stock Connected</span>
-        <h2 class="text-2xl md:text-3xl font-extrabold mt-2">Direct Local Shops Se Kharidein — Real-Time Stock!</h2>
-        <p class="text-sm text-blue-100 mt-1">Har dukaan ka live stock aur best price ek hi jagah. Cash on Delivery & Direct Shop Pickup available.</p>
-      </div>
-      <div class="flex items-center gap-3 text-xs font-bold">
-        <div class="bg-white/10 px-4 py-2.5 rounded-xl text-center">
-          <p id="liveProdCount" class="text-xl font-extrabold text-amber-300">0</p>
-          <p class="text-blue-100">Live Products</p>
+  <section class="bg-gradient-to-r from-[#1e293b] via-[#1e3a8a] to-[#0f172a] text-white">
+    <div class="max-w-7xl mx-auto px-4 py-7 md:py-9 flex flex-col md:flex-row items-center justify-between gap-6">
+      <div class="max-w-xl">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/20 text-amber-300 text-[11px] font-extrabold uppercase tracking-wider">
+          <i class="fas fa-bolt"></i> Direct Local Shops Marketplace
+        </span>
+        <h2 class="text-2xl md:text-4xl font-extrabold mt-2.5 leading-tight">
+          Sab Kuch Ek Jagah — <span class="text-amber-400">ONE BAZAR</span> Par!
+        </h2>
+        <p class="text-sm text-slate-300 mt-2">
+          Apne shahar ke trusted sellers se direct order karein. Best local price, fast delivery aur Cash on Delivery available.
+        </p>
+        <!-- Quick Filter Chips -->
+        <div class="flex flex-wrap gap-2 mt-4">
+          <button onclick="quickFilter('')" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-bold transition">All Deals</button>
+          <button onclick="quickFilter('under 500')" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-bold transition">Under ₹500</button>
+          <button onclick="quickFilter('under 2000')" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-bold transition">Under ₹2,000</button>
+          <button onclick="quickFilter('under 10000')" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-bold transition">Under ₹10,000</button>
         </div>
-        <div class="bg-white/10 px-4 py-2.5 rounded-xl text-center">
-          <p id="liveShopCount" class="text-xl font-extrabold text-emerald-300">0</p>
-          <p class="text-blue-100">Verified Shops</p>
+      </div>
+
+      <div class="hidden md:flex items-center gap-4 bg-white/10 backdrop-blur-md p-4 rounded-2xl border border-white/10">
+        <div class="text-center px-3 border-r border-white/15">
+          <i class="fas fa-truck-fast text-2xl text-amber-400 mb-1"></i>
+          <p class="text-xs font-bold">Fast Local<br>Delivery</p>
+        </div>
+        <div class="text-center px-3 border-r border-white/15">
+          <i class="fas fa-hand-holding-dollar text-2xl text-emerald-400 mb-1"></i>
+          <p class="text-xs font-bold">Cash On<br>Delivery</p>
+        </div>
+        <div class="text-center px-3">
+          <i class="fas fa-shield-halved text-2xl text-blue-400 mb-1"></i>
+          <p class="text-xs font-bold">Verified<br>Local Shops</p>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- ==================== PRODUCT GRID ==================== -->
-  <main class="max-w-7xl mx-auto px-4 py-6 flex-1 w-full">
-    <div class="flex items-center justify-between mb-4">
-      <h3 id="gridHeading" class="text-lg font-extrabold text-slate-800">All Available Products</h3>
-      <select id="sortSelect" onchange="renderStore()" class="border rounded-xl px-3 py-1.5 text-xs font-bold bg-white">
-        <option value="NEWEST">Sort: Latest</option>
-        <option value="PRICE_LOW">Price: Low to High</option>
-        <option value="PRICE_HIGH">Price: High to Low</option>
-      </select>
+  <!-- ==================== MAIN PRODUCT GRID ==================== -->
+  <main class="max-w-7xl mx-auto px-3 md:px-5 py-6 flex-1 w-full">
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+      <div>
+        <h3 id="gridHeading" class="text-lg md:text-xl font-extrabold text-slate-900">Featured Products</h3>
+        <p id="resultSubtext" class="text-xs text-slate-500">Showing latest products from One Bazar sellers</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <select id="sortSelect" onchange="renderStore()" class="border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-amber-400">
+          <option value="NEWEST">Sort: Latest Arrivals</option>
+          <option value="PRICE_LOW">Price: Low to High</option>
+          <option value="PRICE_HIGH">Price: High to Low</option>
+        </select>
+      </div>
     </div>
 
-    <div id="loadingState" class="text-center py-16 text-slate-500 font-semibold">
-      <i class="fas fa-spinner fa-spin text-3xl text-blue-600 mb-3"></i>
-      <p>Loading live products from One Bazar sellers...</p>
+    <!-- Loading Spinner -->
+    <div id="loadingState" class="text-center py-20 text-slate-500 font-semibold">
+      <i class="fas fa-spinner fa-spin text-4xl text-amber-500 mb-3"></i>
+      <p>Loading One Bazar Store...</p>
     </div>
 
-    <div id="productGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5"></div>
+    <!-- Product Cards Grid -->
+    <div id="productGrid" class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 md:gap-5"></div>
   </main>
 
-  <!-- ==================== ORDER CHECKOUT MODAL ==================== -->
-  <div id="orderModal" class="fixed inset-0 bg-black/60 z-50 hidden items-center justify-center p-4">
-    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
-      <div class="bg-slate-900 text-white px-5 py-3.5 flex items-center justify-between">
-        <h4 class="font-extrabold text-base"><i class="fas fa-bolt text-amber-400 mr-2"></i>Quick Order Checkout</h4>
-        <button onclick="closeOrderModal()" class="text-slate-400 hover:text-white"><i class="fas fa-times text-lg"></i></button>
+  <!-- ==================== PRODUCT DETAIL QUICK-VIEW MODAL ==================== -->
+  <div id="productModal" class="fixed inset-0 bg-black/60 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden flex flex-col md:flex-row">
+      <div class="md:w-1/2 bg-slate-50 p-6 flex items-center justify-center border-b md:border-b-0 md:border-r relative">
+        <img id="pvImg" src="" class="max-h-64 object-contain" />
+        <span id="pvUnavailableBadge" class="hidden absolute top-3 left-3 px-3 py-1 rounded-md text-xs font-extrabold bg-rose-600 text-white shadow">Not Available</span>
       </div>
-
-      <form id="orderForm" class="p-5 space-y-3.5">
-        <div class="flex items-center gap-3 bg-slate-50 p-3 rounded-xl border">
-          <img id="modalProdImg" src="" class="w-14 h-14 rounded-lg object-cover border" />
-          <div class="flex-1 min-w-0">
-            <h5 id="modalProdName" class="font-bold text-slate-900 truncate"></h5>
-            <p id="modalShopName" class="text-xs text-slate-500"></p>
-            <p class="text-sm font-extrabold text-blue-700 mt-0.5">₹<span id="modalProdPrice">0</span> / unit</p>
-          </div>
+      <div class="md:w-1/2 p-5 flex flex-col">
+        <div class="flex justify-between items-start gap-2">
+          <span id="pvCat" class="text-[11px] font-extrabold text-blue-600 uppercase tracking-wider"></span>
+          <button onclick="closeProductModal()" class="text-slate-400 hover:text-slate-700"><i class="fas fa-times text-lg"></i></button>
         </div>
-
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-bold text-slate-500 mb-1">Quantity</label>
-            <input type="number" id="orderQty" value="1" min="1" oninput="updateOrderTotal()" class="w-full border rounded-xl px-3 py-2 text-sm font-bold" />
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-500 mb-1">Total Payable</label>
-            <div id="orderTotalDisplay" class="w-full bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl px-3 py-2 text-sm font-extrabold">₹0</div>
-          </div>
+        <h3 id="pvName" class="text-xl font-extrabold text-slate-900 mt-1"></h3>
+        <p id="pvShop" class="text-xs text-slate-500 mt-1.5"><i class="fas fa-store text-amber-500 mr-1"></i></p>
+        <div class="mt-4 pb-4 border-b">
+          <span class="text-3xl font-extrabold text-slate-900">₹<span id="pvPrice">0</span></span>
+          <p class="text-[11px] text-emerald-600 font-bold mt-1"><i class="fas fa-check-circle mr-1"></i>Cash on Delivery Available</p>
         </div>
+        <div class="mt-auto pt-4 flex gap-2.5">
+          <button id="pvAddCartBtn" class="flex-1 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow transition">
+            <i class="fas fa-cart-plus mr-1"></i> Add to Cart
+          </button>
+          <button id="pvBuyNowBtn" class="flex-1 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-900 font-extrabold text-xs shadow transition">
+            <i class="fas fa-bolt mr-1"></i> Buy Now
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
 
-        <input type="text" id="custName" required placeholder="Your Full Name *" class="w-full border rounded-xl px-3 py-2.5 text-sm" />
-        <input type="tel" id="custPhone" required placeholder="Mobile / WhatsApp Number *" class="w-full border rounded-xl px-3 py-2.5 text-sm" />
-        <textarea id="custAddress" required rows="2" placeholder="Delivery Address / Village / City *" class="w-full border rounded-xl px-3 py-2.5 text-sm"></textarea>
+  <!-- ==================== SHOPPING CART DRAWER ==================== -->
+  <div id="cartDrawer" class="fixed inset-0 bg-black/60 z-50 hidden justify-end">
+    <div class="bg-white w-full max-w-md h-full flex flex-col shadow-2xl">
+      <div class="bg-[#131921] text-white px-5 py-4 flex items-center justify-between">
+        <h4 class="font-extrabold text-base"><i class="fas fa-shopping-cart text-amber-400 mr-2"></i>Your Shopping Cart</h4>
+        <button onclick="closeCartDrawer()" class="text-slate-400 hover:text-white"><i class="fas fa-times text-lg"></i></button>
+      </div>
+      <div id="cartItemsList" class="flex-1 overflow-y-auto p-4 space-y-3"></div>
+      <div class="p-4 border-t bg-slate-50 space-y-3">
+        <div class="flex justify-between items-center text-base font-extrabold text-slate-900">
+          <span>Total Payable:</span>
+          <span id="cartTotalDisplay">₹0.00</span>
+        </div>
+        <button onclick="proceedCartCheckout()" class="w-full py-3 bg-amber-400 hover:bg-amber-500 text-slate-900 font-extrabold rounded-xl shadow transition">
+          Proceed to Checkout <i class="fas fa-arrow-right ml-1"></i>
+        </button>
+      </div>
+    </div>
+  </div>
 
-        <button type="submit" id="confirmOrderBtn" class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold rounded-xl shadow-lg transition">
-          <i class="fas fa-check-circle mr-1.5"></i> Confirm Order (Cash on Delivery)
+  <!-- ==================== CHECKOUT MODAL ==================== -->
+  <div id="checkoutModal" class="fixed inset-0 bg-black/60 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
+      <div class="bg-[#131921] text-white px-5 py-3.5 flex items-center justify-between">
+        <h4 class="font-extrabold text-base"><i class="fas fa-bag-shopping text-amber-400 mr-2"></i>Confirm Your Order</h4>
+        <button onclick="closeCheckoutModal()" class="text-slate-400 hover:text-white"><i class="fas fa-times text-lg"></i></button>
+      </div>
+      <form id="checkoutForm" class="p-5 space-y-3.5">
+        <div id="checkoutSummary" class="bg-slate-50 p-3 rounded-xl border text-xs space-y-1 max-h-32 overflow-y-auto"></div>
+        <div class="flex justify-between items-center bg-emerald-50 border border-emerald-200 px-3.5 py-2.5 rounded-xl text-sm font-extrabold text-emerald-800">
+          <span>Grand Total (COD):</span>
+          <span id="checkoutTotal">₹0</span>
+        </div>
+        <input type="text" id="custName" required placeholder="Full Name *" class="w-full border rounded-xl px-3.5 py-2.5 text-sm" />
+        <input type="tel" id="custPhone" required placeholder="Mobile / WhatsApp Number *" class="w-full border rounded-xl px-3.5 py-2.5 text-sm" />
+        <textarea id="custAddress" required rows="2" placeholder="Complete Delivery Address / City *" class="w-full border rounded-xl px-3.5 py-2.5 text-sm"></textarea>
+        <button type="submit" id="confirmOrderBtn" class="w-full py-3 bg-amber-400 hover:bg-amber-500 text-slate-900 font-extrabold rounded-xl shadow-lg transition">
+          <i class="fas fa-check-circle mr-1.5"></i> Place Order Now
         </button>
       </form>
     </div>
   </div>
 
+  <!-- ==================== CUSTOMER LOGIN / REGISTER MODAL ==================== -->
+  <div id="custAuthModal" class="fixed inset-0 bg-black/60 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
+      <div class="bg-[#131921] text-white px-5 py-4 flex items-center justify-between">
+        <h4 class="font-extrabold text-base"><i class="fas fa-user-circle text-amber-400 mr-2"></i>One Bazar Customer Account</h4>
+        <button onclick="closeCustAuthModal()" class="text-slate-400 hover:text-white"><i class="fas fa-times text-lg"></i></button>
+      </div>
+      <div class="p-5">
+        <div class="flex bg-slate-100 p-1 rounded-xl mb-4">
+          <button id="cTabLogin" onclick="switchCustAuthTab('login')" class="w-1/2 py-2 text-xs font-extrabold rounded-lg bg-white shadow text-slate-900">Sign In</button>
+          <button id="cTabReg" onclick="switchCustAuthTab('register')" class="w-1/2 py-2 text-xs font-extrabold rounded-lg text-slate-500">New Account</button>
+        </div>
+        <form id="custAuthForm" class="space-y-3">
+          <div id="custRegFields" class="hidden space-y-3">
+            <input type="text" id="cRegName" placeholder="Full Name *" class="w-full border rounded-xl px-3.5 py-2.5 text-sm" />
+            <input type="tel" id="cRegPhone" placeholder="Mobile / WhatsApp Number *" class="w-full border rounded-xl px-3.5 py-2.5 text-sm" />
+            <textarea id="cRegAddress" rows="2" placeholder="Delivery Address *" class="w-full border rounded-xl px-3.5 py-2.5 text-sm"></textarea>
+          </div>
+          <input type="email" id="cAuthEmail" required placeholder="Email Address *" class="w-full border rounded-xl px-3.5 py-2.5 text-sm" />
+          <input type="password" id="cAuthPass" required placeholder="Password (min 6 chars) *" class="w-full border rounded-xl px-3.5 py-2.5 text-sm" />
+          <p id="cAuthErr" class="text-xs text-rose-600 font-bold hidden"></p>
+          <button type="submit" id="cAuthBtn" class="w-full py-3 bg-amber-400 hover:bg-amber-500 text-slate-900 font-extrabold rounded-xl shadow transition">Sign In</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MY ORDERS MODAL ==================== -->
+  <div id="myOrdersModal" class="fixed inset-0 bg-black/60 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden max-h-[85vh] flex flex-col">
+      <div class="bg-[#131921] text-white px-5 py-4 flex items-center justify-between">
+        <h4 class="font-extrabold text-base"><i class="fas fa-box text-amber-400 mr-2"></i>My Orders</h4>
+        <button onclick="closeMyOrdersModal()" class="text-slate-400 hover:text-white"><i class="fas fa-times text-lg"></i></button>
+      </div>
+      <div id="myOrdersList" class="p-4 overflow-y-auto space-y-3 text-sm text-slate-600">Loading...</div>
+    </div>
+  </div>
+
   <!-- ==================== FOOTER ==================== -->
-  <footer class="bg-slate-900 text-slate-400 text-center py-5 text-xs mt-10">
-    <p class="font-bold text-white">ONE BAZAR — Multi-Seller Marketplace & Offline Tally POS</p>
-    <p class="mt-1">Apni dukaan ko online laane ke liye <a href="./seller.html" class="text-amber-400 underline font-bold">Free Seller Account Banayein</a>.</p>
+  <footer class="bg-[#131921] text-slate-400 text-center py-6 px-4 text-xs mt-12">
+    <p class="font-extrabold text-white text-sm tracking-wide">ONE BAZAR</p>
+    <p class="mt-1">Multi-Seller Online Marketplace & Offline Tally POS</p>
+    <p class="mt-2">Apni shop register karne ke liye <a href="./seller.html" class="text-amber-400 underline font-bold">Seller Portal par jayein</a>.</p>
   </footer>
 
   <script src="./firebase-config.js"></script>
   <script>
     let allProducts = [];
     let selectedCategory = 'ALL';
-    let activeOrderProduct = null;
+    let cart = JSON.parse(localStorage.getItem('onebazar_cart') || '[]');
+    let checkoutItems = [];
+    let custUser = null;
+    let custProfile = null;
+    let custAuthMode = 'login';
 
-    // ==================== REAL-TIME LIVE PRODUCTS LISTENER ====================
+    updateCartBadge();
+
+    // ==================== CUSTOMER AUTH ====================
+    auth.onAuthStateChanged(async (user) => {
+      custUser = user;
+      const area = document.getElementById('custAuthArea');
+      if (user) {
+        const doc = await db.collection('customers').doc(user.uid).get();
+        custProfile = doc.exists ? doc.data() : { name: user.email.split('@')[0], phone: '', address: '' };
+        area.innerHTML = `
+          <div class="flex items-center gap-1.5">
+            <button onclick="openMyOrdersModal()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-bold text-xs flex items-center gap-1.5">
+              <i class="fas fa-box text-amber-400"></i> <span class="hidden md:inline">${custProfile.name}</span>
+            </button>
+            <button onclick="logoutCustomer()" title="Logout" class="px-2.5 py-2 rounded-xl bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white text-xs font-bold">
+              <i class="fas fa-sign-out-alt"></i>
+            </button>
+          </div>
+        `;
+      } else {
+        custProfile = null;
+        area.innerHTML = `
+          <button onclick="openCustAuthModal('login')" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-bold text-xs flex items-center gap-1.5 transition">
+            <i class="fas fa-user-circle text-amber-400 text-sm"></i> <span class="hidden sm:inline">Sign In</span>
+          </button>
+        `;
+      }
+    });
+
+    function openCustAuthModal(mode) {
+      switchCustAuthTab(mode);
+      document.getElementById('custAuthModal').classList.remove('hidden');
+      document.getElementById('custAuthModal').classList.add('flex');
+    }
+    function closeCustAuthModal() {
+      document.getElementById('custAuthModal').classList.add('hidden');
+      document.getElementById('custAuthModal').classList.remove('flex');
+    }
+    function switchCustAuthTab(mode) {
+      custAuthMode = mode;
+      document.getElementById('custRegFields').classList.toggle('hidden', mode === 'login');
+      document.getElementById('cAuthBtn').textContent = mode === 'login' ? 'Sign In' : 'Create Customer Account';
+      document.getElementById('cTabLogin').className = mode === 'login' ? 'w-1/2 py-2 text-xs font-extrabold rounded-lg bg-white shadow text-slate-900' : 'w-1/2 py-2 text-xs font-extrabold rounded-lg text-slate-500';
+      document.getElementById('cTabReg').className = mode === 'register' ? 'w-1/2 py-2 text-xs font-extrabold rounded-lg bg-white shadow text-slate-900' : 'w-1/2 py-2 text-xs font-extrabold rounded-lg text-slate-500';
+    }
+
+    document.getElementById('custAuthForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('cAuthEmail').value.trim();
+      const pass = document.getElementById('cAuthPass').value;
+      const errEl = document.getElementById('cAuthErr');
+      errEl.classList.add('hidden');
+      try {
+        if (custAuthMode === 'login') {
+          await auth.signInWithEmailAndPassword(email, pass);
+        } else {
+          const name = document.getElementById('cRegName').value.trim() || 'Customer';
+          const phone = document.getElementById('cRegPhone').value.trim() || '';
+          const address = document.getElementById('cRegAddress').value.trim() || '';
+          const cred = await auth.createUserWithEmailAndPassword(email, pass);
+          await db.collection('customers').doc(cred.user.uid).set({ name, phone, address, email, createdAt: Date.now() });
+        }
+        e.target.reset();
+        closeCustAuthModal();
+      } catch (err) {
+        errEl.textContent = err.message;
+        errEl.classList.remove('hidden');
+      }
+    });
+
+    function logoutCustomer() {
+      if (confirm('Logout from One Bazar?')) auth.signOut();
+    }
+
+    async function openMyOrdersModal() {
+      if (!custUser) return openCustAuthModal('login');
+      document.getElementById('myOrdersModal').classList.remove('hidden');
+      document.getElementById('myOrdersModal').classList.add('flex');
+      const box = document.getElementById('myOrdersList');
+      box.innerHTML = '<p class="text-center py-6">Loading your orders...</p>';
+      const snap = await db.collection('orders').where('customerUid', '==', custUser.uid).get();
+      const myOrders = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      if (!myOrders.length) {
+        box.innerHTML = '<p class="text-center py-8 text-slate-400 font-semibold">Abhi tak koi order nahi hai.</p>';
+        return;
+      }
+      box.innerHTML = myOrders.map(o => `
+        <div class="border rounded-xl p-3.5 bg-slate-50 flex justify-between items-center gap-3">
+          <div>
+            <p class="font-extrabold text-slate-900">${o.productName} × ${o.qty}</p>
+            <p class="text-xs text-slate-500">Seller: ${o.shopName || 'One Bazar'} | Total: <strong>₹${o.total}</strong></p>
+          </div>
+          <span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${o.status === 'DELIVERED' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'}">${o.status}</span>
+        </div>
+      `).join('');
+    }
+    function closeMyOrdersModal() {
+      document.getElementById('myOrdersModal').classList.add('hidden');
+      document.getElementById('myOrdersModal').classList.remove('flex');
+    }
+
+    // ==================== LIVE PRODUCTS LISTENER ====================
     db.collection('products').where('showOnline', '==', true).onSnapshot((snap) => {
       document.getElementById('loadingState').classList.add('hidden');
       allProducts = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-      updateStatsAndCategories();
+      updateCategories();
       renderStore();
     }, (err) => {
-      document.getElementById('loadingState').innerHTML = `<p class="text-rose-600">Error loading store: ${err.message}</p>`;
+      document.getElementById('loadingState').innerHTML = `<p class="text-rose-600 font-bold">Error: ${err.message}</p>`;
     });
 
-    function updateStatsAndCategories() {
-      document.getElementById('liveProdCount').textContent = allProducts.length;
-      const uniqueShops = new Set(allProducts.map(p => p.sellerId));
-      document.getElementById('liveShopCount').textContent = uniqueShops.size;
-
+    function updateCategories() {
       const cats = ['ALL', ...new Set(allProducts.map(p => (p.category || 'General').trim()))];
-      const bar = document.getElementById('categoryBar');
-      bar.innerHTML = cats.map(c => `
-        <button onclick="selectCategory('${c.replace(/'/g, "\\'")}')" class="px-3.5 py-1.5 rounded-full whitespace-nowrap transition ${selectedCategory === c ? 'bg-blue-600 text-white' : 'bg-slate-700 text-slate-200 hover:bg-slate-600'}">
+      document.getElementById('categoryBar').innerHTML = cats.map(c => `
+        <button onclick="selectCategory('${c.replace(/'/g, "\\'")}')" class="px-3.5 py-1.5 rounded-full whitespace-nowrap transition ${selectedCategory === c ? 'bg-amber-400 text-slate-900' : 'bg-slate-700 text-slate-200 hover:bg-slate-600'}">
           ${c === 'ALL' ? 'All Products' : c}
         </button>
       `).join('');
@@ -177,17 +396,21 @@
 
     function selectCategory(cat) {
       selectedCategory = cat;
-      document.getElementById('gridHeading').textContent = cat === 'ALL' ? 'All Available Products' : `${cat} Products`;
-      updateStatsAndCategories();
+      document.getElementById('gridHeading').textContent = cat === 'ALL' ? 'Featured Products' : cat;
+      updateCategories();
       renderStore();
     }
 
-    // ==================== SMART SEARCH & RENDER ====================
+    function quickFilter(text) {
+      document.getElementById('smartSearch').value = text;
+      renderStore();
+    }
+
+    // ==================== RENDER STORE (NO STOCK COUNT) ====================
     function renderStore() {
       const rawQuery = (document.getElementById('smartSearch').value || '').toLowerCase().trim();
       const sortMode = document.getElementById('sortSelect').value;
 
-      // Smart "under X" price detection (e.g. "laptop under 25000")
       let maxPrice = Infinity;
       let cleanQuery = rawQuery;
       const underMatch = rawQuery.match(/under\s+(\d+)/);
@@ -200,48 +423,47 @@
         if (selectedCategory !== 'ALL' && (p.category || 'General').trim() !== selectedCategory) return false;
         if ((p.saleRate || 0) > maxPrice) return false;
         if (!cleanQuery) return true;
-        const text = `${p.name} ${p.category} ${p.shopName} ${p.shopCity}`.toLowerCase();
-        return text.includes(cleanQuery);
+        return `${p.name} ${p.category} ${p.shopName} ${p.shopCity}`.toLowerCase().includes(cleanQuery);
       });
 
       if (sortMode === 'PRICE_LOW') list.sort((a, b) => (a.saleRate || 0) - (b.saleRate || 0));
       else if (sortMode === 'PRICE_HIGH') list.sort((a, b) => (b.saleRate || 0) - (a.saleRate || 0));
       else list.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
 
+      document.getElementById('resultSubtext').textContent = `${list.length} product(s) found`;
+
       const grid = document.getElementById('productGrid');
       if (!list.length) {
-        grid.innerHTML = `<div class="col-span-full text-center py-14 bg-white rounded-2xl text-slate-400 font-semibold">No products found matching your search.</div>`;
+        grid.innerHTML = `<div class="col-span-full text-center py-16 bg-white rounded-2xl text-slate-400 font-semibold">Koi product nahi mila.</div>`;
         return;
       }
 
       grid.innerHTML = list.map(p => {
-        const stock = p.stock || 0;
-        const outOfStock = stock <= 0;
-        const stockBadge = outOfStock
-          ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700">Out of Stock</span>`
-          : stock <= 5
-            ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">Only ${stock} Left!</span>`
-            : `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700">${stock} In Stock</span>`;
-
+        const notAvailable = (p.stock || 0) <= 0;
         return `
-          <div class="bg-white rounded-2xl shadow-sm hover:shadow-xl transition overflow-hidden flex flex-col border border-slate-200/70">
-            <div class="relative h-48 bg-slate-100 flex items-center justify-center overflow-hidden">
-              <img src="${p.image}" alt="${p.name}" class="w-full h-full object-cover ${outOfStock ? 'opacity-50 grayscale' : ''}" onerror="this.src='https://cdn-icons-png.flaticon.com/512/679/679821.png'" />
-              <div class="absolute top-2.5 left-2.5">${stockBadge}</div>
-              <span class="absolute bottom-2 right-2 bg-slate-900/75 text-white text-[10px] px-2 py-0.5 rounded-md font-semibold">${p.category || 'General'}</span>
+          <div class="bg-white rounded-2xl shadow-sm hover:shadow-xl transition overflow-hidden flex flex-col border border-slate-200/80 group">
+            <div onclick="openProductModal('${p.id}')" class="relative h-44 md:h-52 bg-white p-3 flex items-center justify-center overflow-hidden border-b cursor-pointer">
+              <img src="${p.image}" alt="${p.name}" class="max-h-full max-w-full object-contain group-hover:scale-105 transition duration-300 ${notAvailable ? 'opacity-40 grayscale' : ''}" onerror="this.src='https://cdn-icons-png.flaticon.com/512/679/679821.png'" />
+              ${notAvailable ? `<span class="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-md text-[11px] font-extrabold bg-rose-600 text-white shadow">Not Available</span>` : ''}
             </div>
-            <div class="p-4 flex-1 flex flex-col">
-              <h4 class="font-extrabold text-slate-900 text-base line-clamp-2">${p.name}</h4>
-              <p class="text-xs text-slate-500 mt-1"><i class="fas fa-store text-blue-500 mr-1"></i> ${p.shopName || 'One Bazar Seller'} ${p.shopCity ? `(${p.shopCity})` : ''}</p>
-              <div class="mt-auto pt-4 flex items-center justify-between">
-                <span class="text-xl font-extrabold text-slate-900">₹${p.saleRate}</span>
-                <button
-                  onclick="openOrderModal('${p.id}')"
-                  ${outOfStock ? 'disabled' : ''}
-                  class="px-4 py-2 rounded-xl text-xs font-extrabold shadow transition ${outOfStock ? 'bg-slate-200 text-slate-400 cursor-not-allowed' : 'bg-blue-600 hover:bg-blue-700 text-white'}"
-                >
-                  ${outOfStock ? 'Sold Out' : 'Buy Now'}
-                </button>
+            <div class="p-3.5 flex-1 flex flex-col">
+              <span class="text-[10px] font-extrabold text-blue-600 uppercase tracking-wider">${p.category || 'General'}</span>
+              <h4 onclick="openProductModal('${p.id}')" class="font-bold text-slate-900 text-sm md:text-base mt-0.5 line-clamp-2 cursor-pointer hover:text-blue-700">${p.name}</h4>
+              <p class="text-[11px] text-slate-500 mt-1 truncate"><i class="fas fa-store text-slate-400 mr-1"></i> ${p.shopName || 'One Bazar Seller'}</p>
+              <div class="mt-auto pt-3">
+                <div class="text-xl font-extrabold text-slate-900 mb-2.5">₹${p.saleRate}</div>
+                ${notAvailable ? `
+                  <button disabled class="w-full py-2 rounded-xl bg-slate-200 text-slate-500 font-bold text-xs cursor-not-allowed">Not Available</button>
+                ` : `
+                  <div class="flex gap-1.5">
+                    <button onclick="addToCart('${p.id}')" class="flex-1 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition" title="Add to Cart">
+                      <i class="fas fa-cart-plus"></i>
+                    </button>
+                    <button onclick="buyNowSingle('${p.id}')" class="flex-[2] py-2 rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-900 font-extrabold text-xs shadow transition">
+                      Buy Now
+                    </button>
+                  </div>
+                `}
               </div>
             </div>
           </div>
@@ -249,44 +471,163 @@
       }).join('');
     }
 
-    // ==================== ORDER CHECKOUT LOGIC ====================
-    function openOrderModal(prodId) {
+    // ==================== PRODUCT QUICK VIEW ====================
+    function openProductModal(id) {
+      const p = allProducts.find(x => x.id === id);
+      if (!p) return;
+      const notAvailable = (p.stock || 0) <= 0;
+      document.getElementById('pvImg').src = p.image || 'https://cdn-icons-png.flaticon.com/512/679/679821.png';
+      document.getElementById('pvCat').textContent = p.category || 'General';
+      document.getElementById('pvName').textContent = p.name;
+      document.getElementById('pvShop').innerHTML = `<i class="fas fa-store text-amber-500 mr-1"></i> Sold by <strong>${p.shopName || 'One Bazar Seller'}</strong> ${p.shopCity ? '(' + p.shopCity + ')' : ''}`;
+      document.getElementById('pvPrice').textContent = p.saleRate;
+      document.getElementById('pvUnavailableBadge').classList.toggle('hidden', !notAvailable);
+
+      const addBtn = document.getElementById('pvAddCartBtn');
+      const buyBtn = document.getElementById('pvBuyNowBtn');
+      addBtn.disabled = notAvailable;
+      buyBtn.disabled = notAvailable;
+      addBtn.className = notAvailable ? 'flex-1 py-2.5 rounded-xl bg-slate-200 text-slate-400 font-bold text-xs cursor-not-allowed' : 'flex-1 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow transition';
+      buyBtn.className = notAvailable ? 'flex-1 py-2.5 rounded-xl bg-slate-200 text-slate-400 font-bold text-xs cursor-not-allowed' : 'flex-1 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-900 font-extrabold text-xs shadow transition';
+
+      addBtn.onclick = () => { addToCart(p.id); closeProductModal(); };
+      buyBtn.onclick = () => { closeProductModal(); buyNowSingle(p.id); };
+
+      document.getElementById('productModal').classList.remove('hidden');
+      document.getElementById('productModal').classList.add('flex');
+    }
+    function closeProductModal() {
+      document.getElementById('productModal').classList.add('hidden');
+      document.getElementById('productModal').classList.remove('flex');
+    }
+
+    // ==================== CART SYSTEM ====================
+    function saveCart() {
+      localStorage.setItem('onebazar_cart', JSON.stringify(cart));
+      updateCartBadge();
+    }
+    function updateCartBadge() {
+      const totalQty = cart.reduce((s, i) => s + i.qty, 0);
+      document.getElementById('cartCountBadge').textContent = totalQty;
+    }
+    function addToCart(prodId) {
       const p = allProducts.find(x => x.id === prodId);
-      if (!p || p.stock <= 0) return;
-      activeOrderProduct = p;
-      document.getElementById('modalProdImg').src = p.image || 'https://cdn-icons-png.flaticon.com/512/679/679821.png';
-      document.getElementById('modalProdName').textContent = p.name;
-      document.getElementById('modalShopName').textContent = `Seller: ${p.shopName} ${p.shopCity ? '(' + p.shopCity + ')' : ''}`;
-      document.getElementById('modalProdPrice').textContent = p.saleRate;
-      const qtyInput = document.getElementById('orderQty');
-      qtyInput.value = 1;
-      qtyInput.max = p.stock;
-      updateOrderTotal();
-      document.getElementById('orderModal').classList.remove('hidden');
-      document.getElementById('orderModal').classList.add('flex');
+      if (!p || (p.stock || 0) <= 0) return;
+      const existing = cart.find(x => x.id === prodId);
+      if (existing) {
+        if (existing.qty + 1 > p.stock) return alert('Isse zyada quantity abhi available nahi hai.');
+        existing.qty += 1;
+      } else {
+        cart.push({ id: p.id, qty: 1 });
+      }
+      saveCart();
+      openCartDrawer();
     }
-
-    function closeOrderModal() {
-      document.getElementById('orderModal').classList.add('hidden');
-      document.getElementById('orderModal').classList.remove('flex');
-      activeOrderProduct = null;
+    function updateCartQty(prodId, delta) {
+      const item = cart.find(x => x.id === prodId);
+      const p = allProducts.find(x => x.id === prodId);
+      if (!item || !p) return;
+      const newQty = item.qty + delta;
+      if (newQty <= 0) {
+        cart = cart.filter(x => x.id !== prodId);
+      } else if (newQty > (p.stock || 0)) {
+        return alert('Isse zyada quantity abhi available nahi hai.');
+      } else {
+        item.qty = newQty;
+      }
+      saveCart();
+      renderCartDrawer();
     }
-
-    function updateOrderTotal() {
-      if (!activeOrderProduct) return;
-      const qty = parseInt(document.getElementById('orderQty').value) || 1;
-      const total = qty * (activeOrderProduct.saleRate || 0);
-      document.getElementById('orderTotalDisplay').textContent = '₹' + total.toFixed(2);
+    function openCartDrawer() {
+      renderCartDrawer();
+      document.getElementById('cartDrawer').classList.remove('hidden');
+      document.getElementById('cartDrawer').classList.add('flex');
     }
+    function closeCartDrawer() {
+      document.getElementById('cartDrawer').classList.add('hidden');
+      document.getElementById('cartDrawer').classList.remove('flex');
+    }
+    function renderCartDrawer() {
+      const listEl = document.getElementById('cartItemsList');
+      let grand = 0;
+      const validItems = cart.map(c => {
+        const p = allProducts.find(x => x.id === c.id);
+        return p ? { ...p, qty: c.qty } : null;
+      }).filter(Boolean);
 
-    document.getElementById('orderForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      if (!activeOrderProduct) return;
-      const qty = parseInt(document.getElementById('orderQty').value) || 1;
-      if (qty > activeOrderProduct.stock) {
-        return alert(`Sirf ${activeOrderProduct.stock} stock available hai.`);
+      if (!validItems.length) {
+        listEl.innerHTML = '<div class="text-center py-16 text-slate-400 font-semibold"><i class="fas fa-shopping-cart text-3xl mb-2"></i><p>Aapka cart khali hai.</p></div>';
+        document.getElementById('cartTotalDisplay').textContent = '₹0.00';
+        return;
       }
 
+      listEl.innerHTML = validItems.map(item => {
+        const sub = item.qty * (item.saleRate || 0);
+        grand += sub;
+        return `
+          <div class="flex items-center gap-3 p-3 border rounded-xl bg-white">
+            <img src="${item.image}" class="w-14 h-14 object-contain rounded-lg border p-1" onerror="this.src='https://cdn-icons-png.flaticon.com/512/679/679821.png'" />
+            <div class="flex-1 min-w-0">
+              <p class="font-bold text-sm text-slate-900 truncate">${item.name}</p>
+              <p class="text-xs text-slate-500">₹${item.saleRate} × ${item.qty} = <strong>₹${sub}</strong></p>
+              <div class="flex items-center gap-2 mt-1.5">
+                <button onclick="updateCartQty('${item.id}', -1)" class="w-6 h-6 rounded bg-slate-200 font-bold text-xs">-</button>
+                <span class="text-xs font-extrabold">${item.qty}</span>
+                <button onclick="updateCartQty('${item.id}', 1)" class="w-6 h-6 rounded bg-slate-200 font-bold text-xs">+</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+      document.getElementById('cartTotalDisplay').textContent = '₹' + grand.toFixed(2);
+    }
+
+    // ==================== CHECKOUT LOGIC ====================
+    function buyNowSingle(prodId) {
+      const p = allProducts.find(x => x.id === prodId);
+      if (!p || (p.stock || 0) <= 0) return;
+      openCheckout([{ ...p, qty: 1 }]);
+    }
+
+    function proceedCartCheckout() {
+      const items = cart.map(c => {
+        const p = allProducts.find(x => x.id === c.id);
+        return p && (p.stock || 0) >= c.qty ? { ...p, qty: c.qty } : null;
+      }).filter(Boolean);
+      if (!items.length) return alert('Cart khali hai ya koi item available nahi hai.');
+      closeCartDrawer();
+      openCheckout(items);
+    }
+
+    function openCheckout(items) {
+      if (!custUser) {
+        alert('Order place karne ke liye pehle Sign In ya New Account banayein.');
+        return openCustAuthModal('login');
+      }
+      checkoutItems = items;
+      const total = items.reduce((s, i) => s + (i.qty * (i.saleRate || 0)), 0);
+      document.getElementById('checkoutSummary').innerHTML = items.map(i =>
+        `<div class="flex justify-between"><span>${i.name} × ${i.qty}</span><strong>₹${i.qty * i.saleRate}</strong></div>`
+      ).join('');
+      document.getElementById('checkoutTotal').textContent = '₹' + total.toFixed(2);
+
+      if (custProfile) {
+        document.getElementById('custName').value = custProfile.name || '';
+        document.getElementById('custPhone').value = custProfile.phone || '';
+        document.getElementById('custAddress').value = custProfile.address || '';
+      }
+      document.getElementById('checkoutModal').classList.remove('hidden');
+      document.getElementById('checkoutModal').classList.add('flex');
+    }
+
+    function closeCheckoutModal() {
+      document.getElementById('checkoutModal').classList.add('hidden');
+      document.getElementById('checkoutModal').classList.remove('flex');
+    }
+
+    document.getElementById('checkoutForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!checkoutItems.length) return;
       const btn = document.getElementById('confirmOrderBtn');
       btn.disabled = true;
       btn.textContent = 'Placing Order...';
@@ -294,47 +635,48 @@
       const customerName = document.getElementById('custName').value.trim();
       const customerPhone = document.getElementById('custPhone').value.trim();
       const customerAddress = document.getElementById('custAddress').value.trim();
-      const total = qty * activeOrderProduct.saleRate;
 
       try {
         const batch = db.batch();
-        // 1. Reduce live stock immediately
-        batch.update(db.collection('products').doc(activeOrderProduct.id), {
-          stock: firebase.firestore.FieldValue.increment(-qty),
-          updatedAt: Date.now()
-        });
-        // 2. Send order to Seller's dashboard
-        const orderRef = db.collection('orders').doc();
-        batch.set(orderRef, {
-          sellerId: activeOrderProduct.sellerId,
-          shopName: activeOrderProduct.shopName || '',
-          productId: activeOrderProduct.id,
-          productName: activeOrderProduct.name,
-          qty,
-          price: activeOrderProduct.saleRate,
-          total,
-          customerName,
-          customerPhone,
-          customerAddress,
-          status: 'NEW',
-          createdAt: Date.now()
+        checkoutItems.forEach(item => {
+          // 1. Reduce live stock
+          batch.update(db.collection('products').doc(item.id), {
+            stock: firebase.firestore.FieldValue.increment(-item.qty),
+            updatedAt: Date.now()
+          });
+          // 2. Send order to seller
+          const orderRef = db.collection('orders').doc();
+          batch.set(orderRef, {
+            sellerId: item.sellerId,
+            shopName: item.shopName || '',
+            customerUid: custUser.uid,
+            productId: item.id,
+            productName: item.name,
+            qty: item.qty,
+            price: item.saleRate,
+            total: item.qty * item.saleRate,
+            customerName,
+            customerPhone,
+            customerAddress,
+            status: 'NEW',
+            createdAt: Date.now()
+          });
         });
 
         await batch.commit();
 
-        const shopPhone = (activeOrderProduct.shopPhone || '').replace(/\D/g, '');
-        alert(`Order Confirmed! Order ID: OB-${orderRef.id.slice(0, 6).toUpperCase()}`);
-        if (shopPhone && confirm('Kya aap seller ko WhatsApp par order confirmation bhejna chahte hain?')) {
-          const msg = encodeURIComponent(`New One Bazar Order!\nProduct: ${activeOrderProduct.name}\nQty: ${qty}\nTotal: ₹${total}\nName: ${customerName}\nPhone: ${customerPhone}\nAddress: ${customerAddress}`);
-          window.open(`https://wa.me/91${shopPhone}?text=${msg}`, '_blank');
-        }
-        e.target.reset();
-        closeOrderModal();
+        // Clear ordered items from cart
+        const orderedIds = new Set(checkoutItems.map(x => x.id));
+        cart = cart.filter(c => !orderedIds.has(c.id));
+        saveCart();
+
+        alert('Order Successfully Placed! Aap "My Orders" mein status dekh sakte hain.');
+        closeCheckoutModal();
       } catch (err) {
         alert('Order Error: ' + err.message);
       } finally {
         btn.disabled = false;
-        btn.innerHTML = '<i class="fas fa-check-circle mr-1.5"></i> Confirm Order (Cash on Delivery)';
+        btn.innerHTML = '<i class="fas fa-check-circle mr-1.5"></i> Place Order Now';
       }
     });
   </script>
