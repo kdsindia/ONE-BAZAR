@@ -618,7 +618,6 @@
 
     // ==================== STRICT SELLER-ONLY REALTIME LISTENERS ====================
     function startRealtimeListeners(uid) {
-      // Shared AI Key listener (same key for all sellers)
       const uAi = db.collection('config').doc('aiSettings').onSnapshot((doc) => {
         if (doc.exists && doc.data().geminiKey) {
           sharedGeminiKey = doc.data().geminiKey;
@@ -627,7 +626,6 @@
       }, () => {});
       unsubListeners.push(uAi);
 
-      // Seller Profile
       const uProf = db.collection('sellers').doc(uid).onSnapshot((doc) => {
         if (doc.exists) {
           sellerProfile = doc.data();
@@ -636,7 +634,6 @@
       });
       unsubListeners.push(uProf);
 
-      // ONLY this seller's products
       const uProd = db.collection('products').where('sellerId', '==', uid).onSnapshot({ includeMetadataChanges: true }, (snap) => {
         products = snap.docs
           .map(d => ({ id: d.id, ...d.data(), pending: d.metadata.hasPendingWrites }))
@@ -649,7 +646,6 @@
       });
       unsubListeners.push(uProd);
 
-      // ONLY this seller's parties
       const uParty = db.collection('parties').where('sellerId', '==', uid).onSnapshot({ includeMetadataChanges: true }, (snap) => {
         parties = snap.docs
           .map(d => ({ id: d.id, ...d.data(), pending: d.metadata.hasPendingWrites }))
@@ -662,7 +658,6 @@
       });
       unsubListeners.push(uParty);
 
-      // ONLY this seller's vouchers
       const uVouch = db.collection('vouchers').where('sellerId', '==', uid).onSnapshot({ includeMetadataChanges: true }, (snap) => {
         vouchers = snap.docs
           .map(d => ({ id: d.id, ...d.data(), pending: d.metadata.hasPendingWrites }))
@@ -674,7 +669,6 @@
       });
       unsubListeners.push(uVouch);
 
-      // ONLY this seller's orders
       const uOrd = db.collection('orders').where('sellerId', '==', uid).onSnapshot((snap) => {
         orders = snap.docs
           .map(d => ({ id: d.id, ...d.data() }))
@@ -757,7 +751,7 @@
           ]
         }`;
 
-        const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
+        const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -845,7 +839,7 @@
       btn.disabled = true;
       btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Generating...';
       try {
-        const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
+        const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -853,6 +847,7 @@
           })
         });
         const res = await resp.json();
+        if (res.error) throw new Error(res.error.message);
         let txt = res.candidates[0].content.parts[0].text.trim().replace(/^```json/i, '').replace(/```$/i, '').trim();
         const data = JSON.parse(txt);
         if (!document.getElementById('prodCategory').value) document.getElementById('prodCategory').value = data.category;
